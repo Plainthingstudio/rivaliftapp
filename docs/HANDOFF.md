@@ -5,7 +5,7 @@ Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk
 
 ## Mulai di sini (sesi berikutnya)
 
-- **Posisi:** branch `claude/minimal-design-system`, commit terakhir "Home baru dari Figma" (RIV-69,
+- **Posisi:** branch `claude/minimal-design-system`, commit `a58fc0c` "Home baru dari Figma" (Notion RIV-70; pesan commit salah menulis RIV-69,
   lihat bagian 10), sudah di-push ke PR #1. Working tree bersih. Run penuh terakhir: **98 unit + 13 UI
   test lulus (111).**
 - **Keputusan yang masih ditunggu dari Herdetya** (belum dijawab; sesi 30 Nov lanjut ke Home baru): Herdetya
@@ -70,7 +70,7 @@ Commit di branch aktif (lama → baru):
 | `9b2afca` | Dokumen handoff dan panduan: Custom, editor workout |
 | `518e003` | Custom = routine milik user, dengan hari dan intro sekali jalan (RIV-68) |
 | `e6f8786` | Handoff: status 30 Nov |
-| (terakhir) | Home baru dari Figma node 1147:1959 (RIV-69) |
+| `a58fc0c` | Home baru dari Figma node 1147:1959 (RIV-70) |
 
 ## Latar belakang keputusan (sesi 23 Nov)
 
@@ -403,7 +403,7 @@ Sesi 24–25 Nov: **RIV-63, RIV-64** (jadwal dan detail plan), **RIV-65** (Figma
 **RIV-66** (judul plan, `dac39a5`), **RIV-67** (Custom dan editor workout, beberapa commit), semua
 Done, dengan entri Updates per langkah.
 
-Sesi 26–30 Nov: **RIV-68** (Custom = routines, `518e003`), **RIV-69** (Home baru dari Figma, Done).
+Sesi 26–30 Nov: **RIV-68** (Custom = routines, `518e003`), **RIV-69** (brief logo untuk graphic designer), **RIV-70** (Home baru dari Figma, `a58fc0c`).
 
 **Akses:** konektor Notion di Claude masuk ke workspace pribadi, bukan Plainthing Studio. Pakai
 REST API dengan token integration "Rivalift Claude" (workspace Plainthing Studio, akses ke hub
