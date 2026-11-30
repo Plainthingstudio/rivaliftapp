@@ -182,7 +182,7 @@ Tujuannya: pemula tidak perlu memilih program atau memahami istilah split. Plan 
 | PLAN-04 | Rotasi: latihan berikutnya adalah latihan setelah sesi plan terakhir yang selesai, dibagikan ke hari latihan pilihan user (atau hari bawaan sesuai target). Hari terlewat tidak melompati latihan | P0 |
 | PLAN-05 | Menu mode di header Home: My Plan dan Custom. Custom untuk orang yang sudah punya rutinitas sendiri: minggu ini per routine, kartu TODAY, daftar routine dengan ▶, ＋ (buat sendiri atau dari template), dan "Something different today"; tanpa rekomendasi dari plan. Saat pertama dibuka, sheet singkat menjelaskan Custom (sekali saja) | P0 |
 | PLAN-06 | Tukar latihan (⇄) di setiap latihan hari ini: sampai 4 alternatif dengan otot utama sama yang belum ada di sesi itu; pilihan "Just today" (berlaku saat latihan dimulai, kedaluwarsa besok) atau "Always in my plan" | P1 |
-| PLAN-07 | Detail plan dibuka dari kartu plan: mode preview (latihan per hari dengan hari jatuhnya minggu ini, hari latihan, panjang plan); tombol Edit membuka pengaturan hari latihan, panjang plan (4–16 minggu), dan "Change plan" | P0 |
+| PLAN-07 | Detail plan dibuka dari kartu plan: mode preview (latihan per hari dengan hari jatuhnya minggu ini, hari latihan, panjang plan) dengan tombol "Start Today's Workout" (atau "Train anyway") yang menempel di bawah seperti di Home; tombol Edit membuka pengaturan hari latihan, panjang plan (4–16 minggu), dan "Change plan" | P0 |
 | PLAN-08 | Quick Workout ("Suggest one for me" di Something different today): pilih alat (full gym, dumbbell, tanpa alat, band), durasi (15–60 menit → 3–6 latihan), dan fokus (full body, upper, legs, core); latihan disusun otomatis (compound dulu, gerakan umum dulu, gerakan lanjutan seperti pistol squat tidak ditawarkan) dengan tombol acak | P1 |
 | PLAN-09 | Hanya sesi yang dimulai dari plan yang memajukan plan. Semua sesi (plan, Quick Workout, Custom) dihitung untuk streak dan liga | P0 |
 
@@ -352,7 +352,7 @@ Diagram menunjukkan alur utama; layar pendukung tercantum di tabel berikut.
 | --- | --- | --- |
 | Onboarding | Nama, tujuan, level, satuan, target dan hari latihan, komitmen streak, rekomendasi program | AUTH-04, AUTH-05 |
 | Home | Menu mode (My Plan, Custom), ikon streak; My Plan: kartu plan, strip minggu, latihan hari ini dengan tukar latihan, Something different today, tombol mulai; Custom: minggu ini per routine, kartu TODAY, Your routines (▶, ＋), Something different today; lalu kartu liga, personal best minggu ini, metrik latihan | PLAN-03, PLAN-05, PLAN-06, PROG-06, LOG-01 |
-| Plan | Preview plan (latihan per hari, hari latihan, panjang plan) dan mode Edit dengan Change plan | PLAN-07, PLAN-02 |
+| Plan | Preview plan (latihan per hari, hari latihan, panjang plan, tombol mulai latihan hari ini) dan mode Edit dengan Change plan | PLAN-07, PLAN-02 |
 | Swap Exercise | Sheet alternatif latihan, "Just today" atau "Always in my plan" | PLAN-06 |
 | Quick Workout | Pilihan alat, durasi, fokus; daftar latihan; acak; mulai | PLAN-08 |
 | Streak | Streak, rekor, minggu ini, rest week, 12 minggu terakhir | PROG-07 |

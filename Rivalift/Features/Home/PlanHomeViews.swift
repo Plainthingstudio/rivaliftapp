@@ -68,22 +68,50 @@ struct PlanHero: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Black fading into blue, the photo, and the photo blurred under the text at the bottom.
+    /// Black fading into blue, the photo, and a progressive blur under the text: none at the top
+    /// of the band, 20 pt at the bottom (Figma "Info + button"), so there is no hard edge.
     private var background: some View {
         ZStack(alignment: .bottom) {
-            LinearGradient(colors: [.black, Theme.accent.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-            photo
-            photo
-                .blur(radius: 20)
-                .mask(alignment: .bottom) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45))
-                        .frame(height: 188)
-                }
+            gradient
+            // The sharp photo fades out inside the band, so the blur layers' soft bottom edges
+            // never show it.
+            photo.mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: Self.bandTop), .init(color: .clear, location: Self.bandTop + 0.35)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+            // ponytail: stepped progressive blur (4 layers, each fading in a bit lower and stronger);
+            // a variable-blur shader if the steps ever show
+            ForEach(Self.blurRadii.indices, id: \.self) { step in
+                ZStack(alignment: .bottom) { gradient; photo }
+                    .blur(radius: Self.blurRadii[step])
+                    .mask(alignment: .bottom) { blurMask(step: step).frame(height: Self.bandHeight) }
+            }
         }
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
         // ponytail: reaches up under the status bar (and pull-down bounce); ignoresSafeArea has no effect inside a ScrollView
         .padding(.top, -200)
         .accessibilityHidden(true)
+    }
+
+    /// The blurred band under the plan name: a bit taller than Figma's 188 pt so the blur can ramp in.
+    private static let bandHeight: CGFloat = 240
+    private static let blurRadii: [CGFloat] = [4, 8, 14, 20]
+    /// Where the band starts, as a fraction of the 423 pt photo.
+    private static let bandTop = (423 - bandHeight) / 423
+
+    /// Layer `step` fades in over its share of the band and stays on below it.
+    private func blurMask(step: Int) -> some View {
+        let share = 1 / Double(Self.blurRadii.count)
+        return LinearGradient(
+            stops: [.init(color: .clear, location: Double(step) * share), .init(color: .black, location: Double(step + 1) * share)],
+            startPoint: .top, endPoint: .bottom
+        )
+    }
+
+    private var gradient: some View {
+        LinearGradient(colors: [.black, Theme.accent.opacity(0.6)], startPoint: .top, endPoint: .bottom)
     }
 
     private var photo: some View {

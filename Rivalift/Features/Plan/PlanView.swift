@@ -36,6 +36,9 @@ struct PlanView: View {
             }
             .padding()
         }
+        .safeAreaInset(edge: .bottom) {
+            if let plan, !isEditing { PlanStartButton(plan: plan) }
+        }
         .screenBackground()
         .navigationTitle("Your plan")
         .navigationBarTitleDisplayMode(.inline)

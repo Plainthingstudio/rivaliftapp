@@ -308,6 +308,10 @@ Semua token terpusat, jadi seluruh app ikut berubah:
   12 minggu), `LeagueTeaserCard` baru (1st/2nd, mahkota, tombol View League), Your Records (badge
   `IconPRBadge`, jumlah PR vs minggu lalu). Token baru di `Theme`: `error`, `prBadge`, `streakText`,
   `streakGradient`.
+- Blur hero: progressive blur di 240 pt bawah, 4 lapisan (4/8/14/20 pt) yang masing-masing muncul sedikit lebih
+  bawah, jadi tidak ada tepi kasar (permintaan Herdetya; Figma memakai backdrop blur 20 pt yang terpotong). Foto
+  tajam memudar di dalam pita supaya tepi bawah lapisan blur tidak memperlihatkannya.
+- Layar Plan (`PlanView`) memakai `PlanStartButton` yang sama di bawah (disembunyikan saat mode Edit).
 - Sengaja beda dari Figma: ikon lonceng di header tidak dibuat (belum ada notifikasi in-app), "View All" di
   Your Records tidak dibuat (belum ada layar daftar rekor), dan "Something different today" tetap di bawah
   Today's Workout supaya Quick Workout tidak hilang. Custom masih memakai header lama.
