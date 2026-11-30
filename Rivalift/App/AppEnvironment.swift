@@ -363,7 +363,7 @@ extension AppEnvironment {
         return TrainingOverview(
             thisWeek: TrainingStats.totals(entries, from: start, to: calendar.weekEnd(for: now)),
             lastWeek: TrainingStats.totals(entries, from: previous, to: start),
-            weeklyVolume: TrainingStats.weeklyVolume(entries, weeks: 8, endingAt: now, calendar: calendar),
+            weeklyVolume: TrainingStats.weeklyVolume(entries, weeks: 12, endingAt: now, calendar: calendar),
             totalWorkouts: completed.count
         )
     }

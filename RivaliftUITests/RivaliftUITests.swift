@@ -133,6 +133,8 @@ final class RivaliftUITests: XCTestCase {
 
         let streak = app.buttons["streakButton"]
         XCTAssertTrue(streak.waitForExistence(timeout: 5))
+        // The streak sits in Weekly Snapshot, just above the pinned start button.
+        app.swipeUp()
         streak.tap()
         XCTAssertTrue(labelled(app, "Rest weeks").waitForExistence(timeout: 5))
     }

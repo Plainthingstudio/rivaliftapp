@@ -5,16 +5,17 @@ Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk
 
 ## Mulai di sini (sesi berikutnya)
 
-- **Posisi:** branch `claude/minimal-design-system`, commit `518e003` (Custom = routines), sudah
-  di-push ke PR #1. Working tree bersih. Run penuh terakhir: **98 unit + 13 UI test lulus (111).**
-- **Keputusan yang ditunggu dari Herdetya** (pertanyaan terakhir sesi 26–30 Nov): Herdetya
+- **Posisi:** branch `claude/minimal-design-system`, commit terakhir "Home baru dari Figma" (RIV-69,
+  lihat bagian 10), sudah di-push ke PR #1. Working tree bersih. Run penuh terakhir: **98 unit + 13 UI
+  test lulus (111).**
+- **Keputusan yang masih ditunggu dari Herdetya** (belum dijawab; sesi 30 Nov lanjut ke Home baru): Herdetya
   bertanya *"kenapa quick workout hilang"*. Quick Workout tidak dihapus; ia pindah ke Home →
   **Something different today** → **Suggest one for me**, yang membuka `QuickWorkoutView` yang
   sama. Pilihan yang ditawarkan:
   1. Ganti label "Suggest one for me" jadi **"Quick Workout"** (subjudul "From your equipment,
      time and focus"). Ubah `option("Suggest one for me", …, id: "suggestWorkout", .suggest)` di
      `SomethingDifferentRow` (`Features/Home/CustomHomeViews.swift`). Ini perubahan terkecil.
-  2. Kembalikan Quick Workout ke menu mode di `HomeView.header` sebagai item ketiga.
+  2. Kembalikan Quick Workout ke menu mode (`HomeModeMenu` di `HomeView.swift`) sebagai item ketiga.
   3. Biarkan seperti sekarang.
 
   Setelah Herdetya memilih: update PRD dan dokumen ini, jalankan tes, cek di simulator, commit,
@@ -68,6 +69,8 @@ Commit di branch aktif (lama → baru):
 | `e74475f` | Editor workout jadi layar sendiri, bukan sheet (RIV-67) |
 | `9b2afca` | Dokumen handoff dan panduan: Custom, editor workout |
 | `518e003` | Custom = routine milik user, dengan hari dan intro sekali jalan (RIV-68) |
+| `e6f8786` | Handoff: status 30 Nov |
+| (terakhir) | Home baru dari Figma node 1147:1959 (RIV-69) |
 
 ## Latar belakang keputusan (sesi 23 Nov)
 
@@ -291,6 +294,27 @@ Semua token terpusat, jadi seluruh app ikut berubah:
   `buildRoutine`, `browseReadyMade`, `newRoutineMenu`, `routineName`, `addRoutineExercises`,
   `todayRoutine`, `saveRoutineButton`, `customIntroBuild`, `customIntroDone`.
 
+### 10. Home baru dari Figma (30 Nov)
+
+- Desain: Figma node `1147:1959` ("Home - Active workout"). Font tetap SF; biru memakai `Theme.accent`.
+- `Features/Home/PlanHomeViews.swift`: `PlanHero` (tanggal + `HomeModeMenu`, `PlanWeekStrip` baru, foto
+  `PlanHero` dari Figma, "Your Active Plan", Workouts completed / Current week, tombol → `PlanView` dengan
+  identifier `planCard`). Latar hero naik ke bawah status bar lewat `.padding(.top, -200)`;
+  `ignoresSafeArea` tidak berpengaruh di dalam `ScrollView`. `PlanCard` lama dihapus.
+- `PlanToday`: "Today's Workout" dengan 3 latihan pertama dan "View All Exercises"; hari istirahat/selesai
+  memakai `SectionHeader` + kartu status + Next up.
+- `HomeView.swift`: `SectionHeader` (judul kecil biru, judul, baris info), `WeeklySnapshot` (api streak =
+  `streakButton`, chip naik/turun), `TrainingSection` (Swift Charts, 12 minggu; `trainingOverview` sekarang
+  12 minggu), `LeagueTeaserCard` baru (1st/2nd, mahkota, tombol View League), Your Records (badge
+  `IconPRBadge`, jumlah PR vs minggu lalu). Token baru di `Theme`: `error`, `prBadge`, `streakText`,
+  `streakGradient`.
+- Sengaja beda dari Figma: ikon lonceng di header tidak dibuat (belum ada notifikasi in-app), "View All" di
+  Your Records tidak dibuat (belum ada layar daftar rekor), dan "Something different today" tetap di bawah
+  Today's Workout supaya Quick Workout tidak hilang. Custom masih memakai header lama.
+- UI test `testStreakScreenOpensFromHome` menggeser layar dulu: api streak ada tepat di atas tombol start yang menempel.
+- Dicek di simulator dengan data: hero, snapshot, today, training chart, league. Your Records belum terlihat di
+  screenshot (latihan pertama tidak membuat PR).
+
 ### Model data baru di `UserSettings` (langsung di V1, app belum pernah rilis)
 
 `planStartedAt: Date?`, `homeModeRaw`, `daySwapsRaw`, `planID`. Semua punya default (aturan CloudKit).
@@ -379,7 +403,7 @@ Sesi 24–25 Nov: **RIV-63, RIV-64** (jadwal dan detail plan), **RIV-65** (Figma
 **RIV-66** (judul plan, `dac39a5`), **RIV-67** (Custom dan editor workout, beberapa commit), semua
 Done, dengan entri Updates per langkah.
 
-Sesi 26–30 Nov: **RIV-68** (Custom = routines, `518e003`).
+Sesi 26–30 Nov: **RIV-68** (Custom = routines, `518e003`), **RIV-69** (Home baru dari Figma, Done).
 
 **Akses:** konektor Notion di Claude masuk ke workspace pribadi, bukan Plainthing Studio. Pakai
 REST API dengan token integration "Rivalift Claude" (workspace Plainthing Studio, akses ke hub

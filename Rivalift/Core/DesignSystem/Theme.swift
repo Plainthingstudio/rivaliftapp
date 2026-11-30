@@ -25,6 +25,14 @@ enum Theme {
     static let glassFill = Color.white.opacity(0.1)
     static let border = Color.white.opacity(0.16)
     static let success = Color(red: 0x17 / 255, green: 0xB2 / 255, blue: 0x6A / 255)
+    static let error = Color(red: 0xEB / 255, green: 0x3E / 255, blue: 0x2F / 255)
+    /// Yellow circle behind the PR badge (Figma "Your Records").
+    static let prBadge = Color(red: 0xFA / 255, green: 0xE3 / 255, blue: 0x4B / 255)
+    /// Orange flame and "Weeks" label of the streak (Figma "Weekly Snapshot").
+    static let streakText = Color(red: 0xF3 / 255, green: 0x53 / 255, blue: 0x25 / 255)
+    static var streakGradient: LinearGradient {
+        LinearGradient(colors: [Color(red: 1, green: 0x89 / 255, blue: 0x45 / 255), Color(red: 0xE5 / 255, green: 0x13 / 255, blue: 0)], startPoint: .top, endPoint: .bottom)
+    }
 
     /// Fill for secondary buttons, chips and inputs (Figma "Start Training" button).
     static let glassControl = Color(white: 0x29 / 255)

@@ -1,115 +1,152 @@
 import SwiftUI
 
-/// "Your plan": goal name, split, week of the plan and workouts done.
-struct PlanCard: View {
+/// Top of My Plan Home (Figma 1186:3828): date and mode menu, this week's days, the plan photo,
+/// the plan's goal name and progress, and → to the Plan screen. Runs under the status bar.
+struct PlanHero: View {
     let plan: AppEnvironment.PlanHome
+    @Binding var homeMode: HomeMode
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 44
 
     var body: some View {
-        let progress = plan.progress
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("YOUR PLAN").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer()
-                Text("Week \(progress.week) of \(progress.weeks)").font(.caption)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(Date(), format: .dateTime.weekday(.wide).day().month())
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                HomeModeMenu(selection: $homeMode)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(plan.title).font(.title2)
-                Text(plan.subtitle).font(.caption).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 4) {
-                ForEach(0..<progress.weeks, id: \.self) { index in
-                    WeekSegment(fill: fill(week: index))
+            .padding(.horizontal)
+            .padding(.top, 12)
+            PlanWeekStrip(plan: plan)
+            Spacer(minLength: 150)
+            info
+        }
+        .frame(maxWidth: .infinity, minHeight: 524, alignment: .top)
+        .background(alignment: .bottom) { background }
+    }
+
+    private var info: some View {
+        let progress = plan.progress
+        return HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your Active Plan").font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
+                    Text(plan.title)
+                        .font(.system(size: titleSize, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                HStack(alignment: .top, spacing: 16) {
+                    stat("Workouts completed", progress.done, of: progress.total)
+                    stat("Current week", progress.week, of: progress.weeks)
                 }
             }
-            .accessibilityHidden(true)
-            Text("\(progress.done) of \(progress.total) workouts done")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Spacer(minLength: 12)
+            NavigationLink { PlanView() } label: {
+                Image(systemName: "arrow.right")
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(.black)
+                    .frame(width: 56, height: 56)
+                    .background(.white, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open your plan")
+            .accessibilityIdentifier("planCard")
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
+        .padding(24)
+    }
+
+    private func stat(_ label: LocalizedStringKey, _ value: Int, of total: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.subheadline)
+            HStack(alignment: .lastTextBaseline, spacing: 2) {
+                Text("\(value)").font(.title2.weight(.medium))
+                Text("/\(total)").font(.callout)
+            }
+            .monospacedDigit()
+        }
         .accessibilityElement(children: .combine)
     }
 
-    /// Past weeks full, this week by workouts done, later weeks empty.
-    private func fill(week index: Int) -> Double {
-        let current = plan.progress.week - 1
-        if index < current { return 1 }
-        if index > current { return 0 }
-        return min(1, Double(plan.doneThisWeek) / Double(max(plan.daysPerWeek, 1)))
+    /// Black fading into blue, the photo, and the photo blurred under the text at the bottom.
+    private var background: some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(colors: [.black, Theme.accent.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+            photo
+            photo
+                .blur(radius: 20)
+                .mask(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45))
+                        .frame(height: 188)
+                }
+        }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
+        // ponytail: reaches up under the status bar (and pull-down bounce); ignoresSafeArea has no effect inside a ScrollView
+        .padding(.top, -200)
+        .accessibilityHidden(true)
     }
 
-    private struct WeekSegment: View {
-        let fill: Double
-
-        var body: some View {
-            GeometryReader { geo in
-                Capsule().fill(.white.opacity(0.15))
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(Theme.primaryGradient).frame(width: geo.size.width * fill)
-                    }
-            }
-            .frame(height: 6)
-        }
+    private var photo: some View {
+        Image("PlanHero").resizable().scaledToFit().frame(height: 423)
     }
 }
 
-/// Monday to Sunday: done, today, planned and rest days, with the workout of each day.
+/// Monday to Sunday: done days get a blue check, workout days a dot, today a frosted pill.
 struct PlanWeekStrip: View {
     let plan: AppEnvironment.PlanHome
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             ForEach(Array(plan.week.days.enumerated()), id: \.offset) { _, day in
-                column(day)
+                column(day).frame(maxWidth: .infinity)
             }
         }
+        .padding(.horizontal)
     }
 
     private func column(_ day: PlanWeek.Day) -> some View {
         let isToday = day.date == plan.week.today.date
-        let label = Self.shortLabel(plan.workout(day.workoutID)?.name)
-        return VStack(spacing: 5) {
-            Text(isToday ? String(localized: "Today") : day.date.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.caption2.weight(isToday ? .semibold : .regular))
+        return VStack(spacing: 6) {
+            Text(day.date.formatted(.dateTime.weekday(.abbreviated)))
+                .font(.subheadline)
                 .foregroundStyle(isToday ? .primary : .secondary)
-            marker(day.state)
-            Text(day.state == .rest ? String(localized: "Rest") : day.state == .missed ? String(localized: "Missed") : label)
-                .font(.caption2)
-                .foregroundStyle(day.state == .rest || day.state == .missed ? .tertiary : .secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            marker(day, isToday: isToday)
+            Circle()
+                .fill(Theme.accent)
+                .frame(width: 4, height: 4)
+                .opacity(day.state == .rest ? 0 : day.state == .missed ? 0.35 : 1)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
+        .frame(width: 48)
         .background {
             if isToday {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.accent.opacity(0.16))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.accent.opacity(0.45)))
-            } else if day.state != .rest {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.04))
+                Capsule().fill(.white.opacity(0.08)).overlay(Capsule().strokeBorder(Theme.border))
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText(day, label: label))
+        .accessibilityLabel(accessibilityText(day, label: Self.shortLabel(plan.workout(day.workoutID)?.name)))
     }
 
     @ViewBuilder
-    private func marker(_ state: PlanWeek.State) -> some View {
-        switch state {
-        case .done:
-            Circle().fill(Theme.primaryGradient).frame(width: 26, height: 26)
-                .overlay { Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(.white) }
-        case .today:
-            Circle().strokeBorder(Theme.accent, lineWidth: 2).frame(width: 26, height: 26)
-        case .upcoming:
-            Circle().strokeBorder(.white.opacity(0.2), lineWidth: 2).frame(width: 26, height: 26)
-        case .missed:
-            Circle().strokeBorder(.white.opacity(0.15), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 26, height: 26)
-        case .rest:
-            Circle().fill(.white.opacity(0.16)).frame(width: 6, height: 6).frame(width: 26, height: 26)
+    private func marker(_ day: PlanWeek.Day, isToday: Bool) -> some View {
+        if day.state == .done {
+            Image(systemName: "checkmark")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(Theme.primaryGradient, in: Circle())
+                .overlay(Circle().strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+        } else {
+            Text(day.date.formatted(.dateTime.day()))
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(isToday ? .primary : .secondary)
+                .frame(width: 28, height: 28)
+                .background {
+                    if !isToday {
+                        Circle().fill(.white.opacity(0.08)).overlay(Circle().strokeBorder(Theme.border))
+                    }
+                }
         }
     }
 
@@ -124,7 +161,7 @@ struct PlanWeekStrip: View {
         }
     }
 
-    /// "Upper A" → "Upper", "Full Body A" → "A", "Push" → "Push": fits a seventh of the screen.
+    /// "Upper A" → "Upper", "Full Body A" → "A", "Push" → "Push": short name for a day.
     // ponytail: name-based; give templates a short label field if names stop following this
     static func shortLabel(_ name: String?) -> String {
         guard let name else { return "" }
@@ -136,76 +173,92 @@ struct PlanWeekStrip: View {
     }
 }
 
-/// Today's workout from the plan, or a rest/done card with what comes next.
+/// "Today's Workout": the plan workout with swap buttons, or a rest/done card with what comes next.
 struct PlanToday: View {
     @Environment(AppEnvironment.self) private var env
     let plan: AppEnvironment.PlanHome
     @State private var swapping: TemplateExercise?
+    @State private var showsAllExercises = false
 
     var body: some View {
-        switch plan.week.today.state {
-        case .today:
-            if let workout = plan.workout(plan.week.today.workoutID) { todayWorkout(workout) }
-        case .done:
-            status(icon: "checkmark.circle.fill", title: "Today's workout is done", text: "Nice work. Rest up for the next one.")
-            nextUp
-        default:
-            status(
-                icon: "moon.zzz.fill",
-                title: "Rest day",
-                text: "Your muscles grow while you recover. \(plan.doneThisWeek) of \(plan.daysPerWeek) workouts done this week."
-            )
-            nextUp
-        }
-    }
-
-    private func todayWorkout(_ workout: WorkoutTemplate) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Today · \(workout.name)").font(.title3)
-                Spacer()
-                Text("\(workout.orderedExercises.count) exercises · \(workout.estimatedDurationMin) min")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 16) {
+            switch plan.week.today.state {
+            case .today:
+                if let workout = plan.workout(plan.week.today.workoutID) { todayWorkout(workout) }
+            case .done:
+                SectionHeader(eyebrow: "Today's Workout", title: Text("Done for today"))
+                status(icon: "checkmark.circle.fill", text: "Nice work. Rest up for the next one.")
+                nextUp
+            default:
+                SectionHeader(eyebrow: "Today's Workout", title: Text("Rest day"))
+                status(
+                    icon: "moon.zzz.fill",
+                    text: "Your muscles grow while you recover. \(plan.doneThisWeek) of \(plan.daysPerWeek) workouts done this week."
+                )
+                nextUp
             }
-            .padding(.horizontal, 8)
-            VStack(spacing: 0) {
-                ForEach(Array(workout.orderedExercises.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
-                    if let exercise = env.planExercise(for: item) {
-                        exerciseRow(item, exercise: exercise)
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .glassCard()
         }
         .sheet(item: $swapping) { SwapSheet(item: $0) }
     }
 
+    @ViewBuilder
+    private func todayWorkout(_ workout: WorkoutTemplate) -> some View {
+        let items = workout.orderedExercises
+        SectionHeader(eyebrow: "Today's Workout", title: Text(workout.name)) {
+            Label("\(items.count) exercises", systemImage: "list.bullet")
+            Label("\(workout.estimatedDurationMin) min", systemImage: "timer")
+        }
+        VStack(spacing: 12) {
+            ForEach(Array((showsAllExercises ? items : Array(items.prefix(3))).enumerated()), id: \.element.id) { index, item in
+                if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
+                if let exercise = env.planExercise(for: item) {
+                    exerciseRow(item, exercise: exercise)
+                }
+            }
+            if items.count > 3 {
+                Button {
+                    withAnimation { showsAllExercises.toggle() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(showsAllExercises ? "Show Fewer" : "View All Exercises")
+                        Image(systemName: showsAllExercises ? "chevron.up" : "chevron.down").imageScale(.small)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: Theme.minTap)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .glassCard(cornerRadius: 28)
+    }
+
     private func exerciseRow(_ item: TemplateExercise, exercise: Exercise) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 8) {
             NavigationLink { ExerciseDetailView(exercise: exercise) } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     ExercisePhoto(exercise: exercise, width: 56, height: 42)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(exercise.name).font(.subheadline)
-                        Text(env.prescription(for: item)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(exercise.name).font(.callout.weight(.medium)).lineLimit(1)
+                        Text(env.prescription(for: item)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.vertical, 10)
+                .padding(.vertical, 6)
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
             }
             .buttonStyle(.plain)
             Button { swapping = item } label: {
-                Image(systemName: "arrow.left.arrow.right")
+                Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.subheadline)
-                    .frame(width: Theme.minTap, height: Theme.minTap)
+                    .frame(width: 40, height: 40)
                     .background(Theme.glassFill, in: Circle())
                     .overlay(Circle().strokeBorder(Theme.border))
+                    .frame(width: Theme.minTap, height: Theme.minTap)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Swap \(exercise.name)")
@@ -213,23 +266,19 @@ struct PlanToday: View {
         }
     }
 
-    private func status(icon: String, title: LocalizedStringKey, text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    private func status(icon: String, text: LocalizedStringKey) -> some View {
+        HStack(alignment: .center, spacing: 14) {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundStyle(Theme.accent)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.accent.opacity(0.14)))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.title3)
-                Text(text).font(.caption).foregroundStyle(.secondary)
-            }
+            Text(text).font(.subheadline).foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 18)
-        .glassCard()
+        .padding(16)
+        .glassCard(cornerRadius: 28)
         .accessibilityElement(children: .combine)
     }
 
@@ -264,7 +313,7 @@ struct PlanToday: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
                     .contentShape(Rectangle())
-                    .glassCard()
+                    .glassCard(cornerRadius: 28)
                 }
                 .buttonStyle(.plain)
             }
@@ -286,7 +335,7 @@ struct PlanStartButton: View {
                 Button { env.workout.requestStart(.template(workout.id, swaps: env.todaySwaps())) } label: {
                     HStack(spacing: 6) {
                         Image("IconPlay").accessibilityHidden(true)
-                        Text("Start today's workout")
+                        Text("Start Today's Workout")
                     }
                 }
                 .buttonStyle(.primary)

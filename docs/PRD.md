@@ -727,14 +727,15 @@ Referensi: [Gymshark — pilih satuan](https://mobbin.com/flows/497dfa33-efe9-49
 
 Referensi: [Hevy — quick start dan routines](https://mobbin.com/screens/c3143e37-c87b-431f-80ad-87637ce62d7b), [pushr — kartu minggu ini dengan streak](https://mobbin.com/screens/2d9dedab-7961-4927-ada0-5d9338d95bf7), [pliability — kartu sesi hari ini](https://mobbin.com/screens/3908dd21-ea9e-4f49-bbcc-3c878d1a8602).
 
-Diperbarui 24 Nov 2026 mengikuti konsep "Rivalift Coach Mode" dan desain minimalis Figma (node 695:29871).
+Diperbarui 30 Nov 2026: My Plan mengikuti Figma "Home - Active workout" (node 1147:1959).
 
-- Header: tanggal, menu mode "My Plan ▾" (My Plan, Custom), dan ikon api streak pribadi yang membuka layar Streak.
-- My Plan: kartu plan (nama tujuan, split dan hari per minggu, "Week x of n", segmen per minggu, latihan selesai), strip Senin–Minggu, "Today · <latihan>" dengan daftar latihan (foto, resep, tombol ⇄), tombol "Start today's workout" menempel di bawah. Hari istirahat: kartu "Rest day" dan "Next up".
+- My Plan, urutan dari atas: **hero** sampai ke status bar (tanggal, menu mode "My Plan ▾", strip Senin–Minggu dengan centang biru untuk hari selesai, titik untuk hari latihan dan pil untuk hari ini, foto, "Your Active Plan" + nama tujuan, "Workouts completed x/y", "Current week x/n", tombol → ke layar Plan) → **Weekly Snapshot** (api streak pribadi yang membuka layar Streak, lalu workouts, durasi, dan volume minggu ini dengan chip naik/turun vs minggu lalu) → **Today's Workout** (nama latihan, jumlah latihan dan menit, 3 latihan pertama dengan resep dan tombol tukar, "View All Exercises"; hari istirahat/selesai: kartu status dan "Next up") → "Something different today" → Your Training → Weekly League → Your Records. Tombol "Start Today's Workout" menempel di bawah.
 - Custom: kartu "This week" (7 hari dengan nama routine per hari, centang untuk hari berlatih, "2 of 3 sessions"), kartu TODAY (routine hari ini), "Your routines" (▶ langsung mulai, label hari, tahan = Edit/Duplicate/Delete, ＋ = Build my own / Start from a ready-made one; kosong: "Add your first routine"), dan baris "Something different today" (Pick exercises myself, Repeat last workout, Suggest one for me). Sheet pengenalan muncul sekali saat Custom pertama dibuka (LOG-01, PLAN-05).
-- Kartu liga: "Weekly league", nama grup dan hitung mundur, peringkat "#2 of 6", top 3 (atau top 2 + user) dengan baris user disorot, selisih poin. Tanpa grup: ajakan membuat atau bergabung.
-- "Personal bests this week" dengan jumlah rekor baru.
-- "Your training": workouts, waktu latihan, dan total beban minggu ini vs minggu lalu, plus grafik 8 minggu.
+- Custom memakai header lama (tanggal, menu mode, ikon api streak), lalu bagian bersama di bawah.
+- Bagian bersama (kedua mode), masing-masing dengan judul kecil biru, judul, dan baris info:
+  - **Your Training**: workouts, durasi, dan total beban minggu ini dengan nilai minggu lalu, plus grafik batang 12 minggu (rata-rata sebagai garis).
+  - **Weekly League**: nama grup dan hitung mundur, "#2 of 6", top 3 (atau top 2 + user) dengan peringkat 1st/2nd, mahkota untuk juara, baris user disorot, selisih poin, tombol "View League". Tanpa grup: ajakan membuat atau bergabung.
+  - **Your Records**: rentang minggu, jumlah PR baru minggu ini dan selisih vs minggu lalu, 3 rekor terbaru (badge PR kuning, jenis rekor, nilai, kenaikan dari rekor sebelumnya).
 - Jika ada sesi aktif, tombol mulai berubah menjadi "Resume workout".
 
 ### A.3 Active Workout
