@@ -1,7 +1,29 @@
-# Handoff — Rivalift (status 26 Nov 2026)
+# Handoff — Rivalift (status 30 Nov 2026)
 
 Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk ada di
 `docs/PRD.md`, aturan kerja di `CLAUDE.md`. Baca dua file itu dulu, lalu dokumen ini.
+
+## Mulai di sini (sesi berikutnya)
+
+- **Posisi:** branch `claude/minimal-design-system`, commit `518e003` (Custom = routines), sudah
+  di-push ke PR #1. Working tree bersih. Run penuh terakhir: **98 unit + 13 UI test lulus (111).**
+- **Keputusan yang ditunggu dari Herdetya** (pertanyaan terakhir sesi 26–30 Nov): Herdetya
+  bertanya *"kenapa quick workout hilang"*. Quick Workout tidak dihapus; ia pindah ke Home →
+  **Something different today** → **Suggest one for me**, yang membuka `QuickWorkoutView` yang
+  sama. Pilihan yang ditawarkan:
+  1. Ganti label "Suggest one for me" jadi **"Quick Workout"** (subjudul "From your equipment,
+     time and focus"). Ubah `option("Suggest one for me", …, id: "suggestWorkout", .suggest)` di
+     `SomethingDifferentRow` (`Features/Home/CustomHomeViews.swift`). Ini perubahan terkecil.
+  2. Kembalikan Quick Workout ke menu mode di `HomeView.header` sebagai item ketiga.
+  3. Biarkan seperti sekarang.
+
+  Setelah Herdetya memilih: update PRD dan dokumen ini, jalankan tes, cek di simulator, commit,
+  push ke PR #1, lalu catat di Notion (update di RIV-68 atau issue baru).
+- **Jangan** pasang ke iPhone sebelum diminta; Herdetya sudah dua kali bilang "nanti saja".
+- **Figma:** section lama jangan ditimpa. Desain baru masuk section baru.
+- **Notion:** setiap pekerjaan jadi issue RIV-n, dan setiap langkah selesai jadi entri Updates
+  (lihat bagian Notion di bawah).
+- Commit diakhiri `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Konteks
 
@@ -18,7 +40,7 @@ Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk
 | `claude/determined-shannon-e2byic` | Pekerjaan sampai `54b5381` (My Plan Home pertama) | Di-push, base PR #1 |
 | `claude/minimal-design-system` | Dibuat dari `54b5381`, berisi semua pekerjaan sejak 23 Nov | **Branch aktif.** Di-push, PR #1 |
 
-Run penuh terakhir di `claude/minimal-design-system` (`e74475f`): **93 unit + 12 UI test lulus.**
+Run penuh terakhir di `claude/minimal-design-system` (`518e003`): **98 unit + 13 UI test lulus.**
 PR: https://github.com/Plainthingstudio/rivaliftapp/pull/1 (ke `claude/determined-shannon-e2byic`,
 bisa di-merge, belum di-review; repo tidak punya CI).
 
@@ -44,6 +66,8 @@ Commit di branch aktif (lama → baru):
 | `2114e56` | Custom: edit workout, Create workout jadi menu utama, Save as mine (RIV-67) |
 | `d0a3059` | Editor workout: kartu rapi, ganti latihan, menu Sets/Reps/Rest (RIV-67) |
 | `e74475f` | Editor workout jadi layar sendiri, bukan sheet (RIV-67) |
+| `9b2afca` | Dokumen handoff dan panduan: Custom, editor workout |
+| `518e003` | Custom = routine milik user, dengan hari dan intro sekali jalan (RIV-68) |
 
 ## Latar belakang keputusan (sesi 23 Nov)
 
@@ -273,6 +297,7 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 
 ## Belum dikerjakan (urutan yang disarankan)
 
+0. **Tempat Quick Workout:** tunggu pilihan Herdetya (lihat "Mulai di sini").
 1. **Merge PR #1** setelah Herdetya review (push dan PR sudah).
    - Figma section 3 dan 10 serta artifact "Custom Flow" masih memakai Custom sebelum routines;
      mockup routines ada di artifact "Custom Routines".
@@ -296,8 +321,9 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 
 - **Simulator:** iPhone 18 Pro `D8A495E6-E88B-41A3-A8DC-C511E5F99E7B`.
 - **iPhone 17 Herdetya** `00008150-001534C03A01401C`: build 24 Nov pagi (sebelum Custom baru).
-- **iPhone 15 Bahrur** `00008120-0011385C2663601E`: build 24 Nov `684d5fc` (Custom baru, tanpa
-  editor baru), Developer Mode aktif. Yang tersambung kabel ke laptop.
+- **iPhone 15 Bahrur** `00008120-0011385C2663601E`: build 24 Nov `684d5fc` (sebelum editor baru
+  dan routines), Developer Mode aktif. Yang tersambung kabel ke laptop. Pasang ulang hanya kalau
+  diminta.
 - Pasang ke HP:
   ```sh
   xcodebuild -project Rivalift.xcodeproj -scheme Rivalift -destination 'id=<UDID>' \
@@ -352,6 +378,8 @@ milestone hub, dan open decision soal aturan rest week.
 Sesi 24–25 Nov: **RIV-63, RIV-64** (jadwal dan detail plan), **RIV-65** (Figma semua alur),
 **RIV-66** (judul plan, `dac39a5`), **RIV-67** (Custom dan editor workout, beberapa commit), semua
 Done, dengan entri Updates per langkah.
+
+Sesi 26–30 Nov: **RIV-68** (Custom = routines, `518e003`).
 
 **Akses:** konektor Notion di Claude masuk ke workspace pribadi, bukan Plainthing Studio. Pakai
 REST API dengan token integration "Rivalift Claude" (workspace Plainthing Studio, akses ke hub
