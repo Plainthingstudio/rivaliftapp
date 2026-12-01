@@ -382,6 +382,13 @@ Semua token terpusat, jadi seluruh app ikut berubah:
   · Workout masih memakai Custom lama. Generatornya HTML → `html_to_figma` (skrip sementara di
   scratchpad, tidak di repo). Artifact "Custom Flow": https://claude.ai/artifact/KqqALriUD83VByiTB8EsDZ
   (versi 24 Nov, sebelum menu Create workout dan editor baru).
+- Page **"App flows · 1 Dec 2026"** (`1277:2`, RIV-74): semua screen app saat ini sebagai layer editable,
+  8 section (1 Onboarding … 8 Leagues, 72 screen). Cara membuatnya: `RivaliftUITests/ScreenCaptureTests`
+  menelusuri semua flow dan menyimpan PNG (`TEST_RUNNER_CAPTURE_DIR=/path xcodebuild … test
+  -only-testing:RivaliftUITests/ScreenCaptureTests`; tanpa variabel itu test di-skip), lalu tiap screen
+  dibangun ulang sebagai HTML dan diimpor dengan `html_to_figma` (generator di scratchpad, tidak di repo).
+  Catatan impor: `html_to_figma` mengubah fill `#000` menjadi abu-abu terang `#F2F2F7`; setelah impor
+  ganti kembali fill itu menjadi hitam lewat `use_figma`.
 
 ## Notion
 
