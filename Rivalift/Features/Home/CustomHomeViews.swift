@@ -355,7 +355,7 @@ struct SomethingDifferentRow: View {
             if let lastSessionName {
                 option("Repeat last workout", lastSessionName, icon: "arrow.counterclockwise", id: "repeatLastWorkout", .repeatLast)
             }
-            option("Suggest one for me", "From your equipment, time and focus", icon: "sparkles", id: "suggestWorkout", .suggest)
+            option("Quick Workout", "From your equipment, time and focus", icon: "sparkles", id: "suggestWorkout", .suggest)
             Text("These don't change your routines. You can save any of them as a routine after.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

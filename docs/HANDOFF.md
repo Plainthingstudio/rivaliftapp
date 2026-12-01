@@ -5,21 +5,11 @@ Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk
 
 ## Mulai di sini (sesi berikutnya)
 
-- **Posisi:** branch `claude/minimal-design-system`, commit `a58fc0c` "Home baru dari Figma" (Notion RIV-70; pesan commit salah menulis RIV-69,
-  lihat bagian 10), sudah di-push ke PR #1. Working tree bersih. Run penuh terakhir: **98 unit + 13 UI
-  test lulus (111).**
-- **Keputusan yang masih ditunggu dari Herdetya** (belum dijawab; sesi 30 Nov lanjut ke Home baru): Herdetya
-  bertanya *"kenapa quick workout hilang"*. Quick Workout tidak dihapus; ia pindah ke Home →
-  **Something different today** → **Suggest one for me**, yang membuka `QuickWorkoutView` yang
-  sama. Pilihan yang ditawarkan:
-  1. Ganti label "Suggest one for me" jadi **"Quick Workout"** (subjudul "From your equipment,
-     time and focus"). Ubah `option("Suggest one for me", …, id: "suggestWorkout", .suggest)` di
-     `SomethingDifferentRow` (`Features/Home/CustomHomeViews.swift`). Ini perubahan terkecil.
-  2. Kembalikan Quick Workout ke menu mode (`HomeModeMenu` di `HomeView.swift`) sebagai item ketiga.
-  3. Biarkan seperti sekarang.
-
-  Setelah Herdetya memilih: update PRD dan dokumen ini, jalankan tes, cek di simulator, commit,
-  push ke PR #1, lalu catat di Notion (update di RIV-68 atau issue baru).
+- **Posisi:** branch `claude/minimal-design-system`, sudah di-push ke PR #1. Working tree bersih.
+  Run penuh terakhir: **98 unit + 13 UI test lulus (111).** Commit terakhir: Quick Workout rename (1 Des).
+- **Quick Workout (diputuskan 1 Des, RIV-73):** Herdetya pilih opsi 1. Di Home → **Something different
+  today**, opsi "Suggest one for me" sekarang berlabel **"Quick Workout"** (subjudul "From your
+  equipment, time and focus", identifier tetap `suggestWorkout`), membuka `QuickWorkoutView`.
 - **Jangan** pasang ke iPhone sebelum diminta; Herdetya sudah dua kali bilang "nanti saja".
 - **Figma:** section lama jangan ditimpa. Desain baru masuk section baru.
 - **Notion:** setiap pekerjaan jadi issue RIV-n, dan setiap langkah selesai jadi entri Updates
@@ -279,7 +269,7 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 - **Home** `Features/Home/CustomHomeViews.swift`: `CustomHome` (This week per routine, kartu TODAY,
   Your routines dengan ▶ / label hari / tahan = Edit·Duplicate·Delete, ＋ = Build my own / Start from
   a ready-made one, kartu kosong "Add your first routine"), `SomethingDifferentRow` (sheet: Pick
-  exercises myself, Repeat last workout, Suggest one for me = `QuickWorkoutView`; juga dipakai di My
+  exercises myself, Repeat last workout, Quick Workout = `QuickWorkoutView`; juga dipakai di My
   Plan di bawah PlanToday), `CustomIntroSheet` (sekali, saat Custom pertama dibuka). Menu mode tinggal
   My Plan / Custom. `WeekCard` lama dihapus.
 - **Editor** (`TemplateEditorView`): "New routine" / "Edit routine", nama fokus kalau baru, bagian
@@ -327,7 +317,6 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 
 ## Belum dikerjakan (urutan yang disarankan)
 
-0. **Tempat Quick Workout:** tunggu pilihan Herdetya (lihat "Mulai di sini").
 1. **Merge PR #1** setelah Herdetya review (push dan PR sudah).
    - Figma section 3 dan 10 serta artifact "Custom Flow" masih memakai Custom sebelum routines;
      mockup routines ada di artifact "Custom Routines".
