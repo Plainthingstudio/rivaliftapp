@@ -353,6 +353,8 @@ struct PlanToday: View {
 struct PlanStartButton: View {
     @Environment(AppEnvironment.self) private var env
     let plan: AppEnvironment.PlanHome
+    /// The next plan workout, waiting for "Start anyway" on a rest or done day.
+    @State private var confirming: WorkoutTemplate?
 
     var body: some View {
         Group {
@@ -369,9 +371,24 @@ struct PlanStartButton: View {
                 .buttonStyle(.primary)
                 .accessibilityIdentifier("startPlanWorkout")
             } else if let workout = plan.workout(plan.week.nextWorkoutID) {
-                Button("Train anyway · \(workout.name)") { env.workout.requestStart(.template(workout.id, swaps: env.todaySwaps())) }
+                Button("Train anyway · \(workout.name)") { confirming = workout }
                     .buttonStyle(.secondary)
                     .accessibilityIdentifier("startPlanWorkout")
+            }
+        }
+        .alert(
+            plan.week.today.state == .done ? "Train again today?" : "Train on a rest day?",
+            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+            presenting: confirming
+        ) { workout in
+            Button("Start anyway") { env.workout.requestStart(.template(workout.id, swaps: env.todaySwaps())) }
+                .accessibilityIdentifier("confirmTrainAnyway")
+            Button("Cancel", role: .cancel) {}
+        } message: { workout in
+            if plan.week.today.state == .done {
+                Text("You already did today's workout. This starts \(workout.name), the next one in your plan.")
+            } else {
+                Text("Rest is when your muscles recover and grow. This starts \(workout.name), the next one in your plan.")
             }
         }
         .padding(.horizontal)

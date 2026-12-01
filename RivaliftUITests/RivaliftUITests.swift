@@ -82,6 +82,9 @@ final class RivaliftUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         XCTAssertTrue(labelled(app, "5×5 Workout A").exists)
         start.tap()
+        // "Train anyway" on a rest day asks first.
+        let confirm = app.alerts.buttons["Start anyway"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
 
         XCTAssertTrue(app.buttons["finishWorkoutButton"].waitForExistence(timeout: 5))
     }

@@ -312,6 +312,8 @@ Semua token terpusat, jadi seluruh app ikut berubah:
   bawah, jadi tidak ada tepi kasar (permintaan Herdetya; Figma memakai backdrop blur 20 pt yang terpotong). Foto
   tajam memudar di dalam pita supaya tepi bawah lapisan blur tidak memperlihatkannya.
 - Layar Plan (`PlanView`) memakai `PlanStartButton` yang sama di bawah (disembunyikan saat mode Edit).
+- "Train anyway" (hari istirahat atau latihan hari ini sudah selesai) membuka alert konfirmasi dulu; tombol
+  `Start anyway` (identifier `confirmTrainAnyway`).
 - Sengaja beda dari Figma: ikon lonceng di header tidak dibuat (belum ada notifikasi in-app), "View All" di
   Your Records tidak dibuat (belum ada layar daftar rekor), dan "Something different today" tetap di bawah
   Today's Workout supaya Quick Workout tidak hilang. Custom masih memakai header lama.
@@ -348,7 +350,7 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 ## Perangkat
 
 - **Simulator:** iPhone 18 Pro `D8A495E6-E88B-41A3-A8DC-C511E5F99E7B`.
-- **iPhone 17 Herdetya** `00008150-001534C03A01401C`: build 24 Nov pagi (sebelum Custom baru).
+- **iPhone 17 Herdetya** `00008150-001534C03A01401C`: build 30 Nov `dbc5af8` (Home baru dari Figma, progressive blur).
 - **iPhone 15 Bahrur** `00008120-0011385C2663601E`: build 24 Nov `684d5fc` (sebelum editor baru
   dan routines), Developer Mode aktif. Yang tersambung kabel ke laptop. Pasang ulang hanya kalau
   diminta.
