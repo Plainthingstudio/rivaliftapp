@@ -1,211 +1,540 @@
+import Charts
 import SwiftUI
 
-/// PROG-06 / LOG-01 / appendix A.2.
+/// PROG-06 / LOG-01 / appendix A.2. My Plan follows Figma "Home - Active workout" (node 1147:1959).
 struct HomeView: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var progress: WeekProgress?
-    @State private var quickTemplates: [WorkoutTemplate] = []
-    @State private var recentRecords: [PersonalRecord] = []
-    @State private var hasHistory = false
+    /// Personal streak with rest weeks (the league streak has none).
+    @State private var streak: PersonalStreak?
+    /// Weight and e1RM records set this week, newest first, and how many last week.
+    @State private var weekRecords: [PersonalRecord] = []
+    @State private var lastWeekRecordCount = 0
+    @State private var overview: AppEnvironment.TrainingOverview?
+    @State private var plan: AppEnvironment.PlanHome?
+
+    /// My Plan needs a plan; without one (onboarding skipped) Home is always Custom.
+    private var showsPlan: Bool { plan != nil && env.settings.homeMode == .plan }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                greeting
-                if let progress { WeekCard(progress: progress) }
-                startButtons
-                LeagueTeaserCard()
-                if !quickTemplates.isEmpty { quickStart }
-                if !recentRecords.isEmpty { records }
+            VStack(alignment: .leading, spacing: 32) {
+                if showsPlan, let plan {
+                    PlanHero(plan: plan, homeMode: homeMode)
+                }
+                VStack(alignment: .leading, spacing: 32) {
+                    if showsPlan, let plan {
+                        if let overview, let streak {
+                            WeeklySnapshot(overview: overview, streak: streak.current, unit: env.unit)
+                        }
+                        VStack(alignment: .leading, spacing: 14) {
+                            PlanToday(plan: plan)
+                            SomethingDifferentRow()
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 14) {
+                            header
+                            resumeButton
+                            CustomHome()
+                        }
+                    }
+                    if let overview, overview.totalWorkouts > 0 { TrainingSection(overview: overview, unit: env.unit) }
+                    LeagueTeaserCard()
+                    if !weekRecords.isEmpty { records }
+                }
+                .padding(.horizontal)
             }
-            .padding()
+            .padding(.bottom)
         }
-        .background(Theme.background)
+        .safeAreaInset(edge: .bottom) {
+            if showsPlan, let plan { PlanStartButton(plan: plan) }
+        }
+        .screenBackground()
         .navigationTitle("Home")
         .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: reload)
         .onChange(of: env.dataVersion) { _, _ in reload() }
     }
 
-    private var greeting: some View {
-        HStack {
-            VStack(alignment: .leading) {
+    /// Custom mode: date, the mode switcher ("Custom ▾") and the weekly streak.
+    private var header: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(Date(), format: .dateTime.weekday(.wide).day().month())
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text(env.settings.displayName.isEmpty ? String(localized: "Let's lift") : String(localized: "Hi, \(env.settings.displayName)"))
-                    .font(.largeTitle.bold())
+                if plan != nil {
+                    HomeModeMenu(selection: homeMode)
+                } else {
+                    Text("Home").font(.largeTitle.weight(.medium)).frame(minHeight: Theme.minTap)
+                }
             }
             Spacer()
-            Button {
-                env.selectedTab = .profile
-            } label: {
-                AvatarView(name: env.settings.displayName.isEmpty ? "?" : env.settings.displayName, size: 44)
+            if let streak {
+                NavigationLink { StreakView() } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill").foregroundStyle(Theme.heat)
+                        Text("\(streak.current)").font(.callout.weight(.medium)).monospacedDigit()
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: Theme.minTap)
+                    .background(Theme.glassFill, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.border))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(streak.current) week streak")
+                .accessibilityHint("Shows your streak and rest weeks")
+                .accessibilityIdentifier("streakButton")
             }
-            .accessibilityLabel("Profile")
         }
+        .padding(.top, 12)
     }
 
-    private var startButtons: some View {
-        VStack(spacing: 10) {
-            if env.workout.session != nil {
-                Button("Resume workout") { env.workout.isPresented = true }
-                    .buttonStyle(.primary)
-            } else {
-                Button {
-                    env.workout.requestStart(.empty)
-                } label: {
-                    Label("Start workout", systemImage: "play.fill")
-                }
+    private var homeMode: Binding<HomeMode> {
+        Binding(
+            get: { env.settings.homeMode },
+            set: { env.settings.homeMode = $0; env.saveSettings() }
+        )
+    }
+
+    @ViewBuilder
+    private var resumeButton: some View {
+        if env.workout.session != nil {
+            Button("Resume workout") { env.workout.isPresented = true }
                 .buttonStyle(.primary)
-                .accessibilityIdentifier("startWorkoutButton")
-                if hasHistory {
-                    Button {
-                        env.workout.requestStart(.repeatLast)
-                    } label: {
-                        Label("Repeat last workout", systemImage: "arrow.clockwise")
-                    }
-                    .buttonStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private var quickStart: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Quick start").font(.headline)
-                Spacer()
-                NavigationLink("All templates") { TemplatesView() }
-                    .font(.subheadline)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(quickTemplates) { template in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(template.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(template.orderedExercises.compactMap(\.exercise?.name).prefix(3).joined(separator: ", "))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                            Spacer(minLength: 0)
-                            Button("Start") { env.workout.requestStart(.template(template.id)) }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-                        }
-                        .frame(width: 180, height: 120, alignment: .leading)
-                        .card()
-                    }
-                }
-            }
         }
     }
 
     private var records: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Records this week", systemImage: "trophy.fill")
-                .font(.headline)
-                .foregroundStyle(Theme.pr)
-            ForEach(recentRecords) { record in
-                HStack {
-                    Text(record.exercise?.name ?? "")
-                    Spacer()
-                    Text("\(record.prType.displayName) · \(WeightFormatter.string(kg: record.valueKg, unit: env.unit, includeUnit: true))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        let week = WeekCalendar()
+        let range = week.weekStart(for: Date())..<week.weekEnd(for: Date())
+        let change = weekRecords.count - lastWeekRecordCount
+        return VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(eyebrow: "Personal achievements", title: Text("Your Records")) {
+                Label(range.formatted(.interval.month(.abbreviated).day().year()), systemImage: "calendar")
+            }
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(alignment: .lastTextBaseline, spacing: 4) {
+                        Text("\(weekRecords.count)").font(.title.weight(.medium)).monospacedDigit()
+                        Text("New PRs").font(.callout).foregroundStyle(.secondary)
+                    }
+                    if change != 0 {
+                        Text("\(change, format: .number.sign(strategy: .always())) vs last week")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(change > 0 ? Theme.success : Theme.error)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background((change > 0 ? Theme.success : Theme.error).opacity(0.1), in: Capsule())
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                VStack(spacing: 16) {
+                    ForEach(Array(weekRecords.prefix(3).enumerated()), id: \.element.id) { index, record in
+                        if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
+                        if let exercise = record.exercise {
+                            NavigationLink { ExerciseDetailView(exercise: exercise) } label: {
+                                recordRow(record, exercise: exercise)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: 28)
         }
-        .card()
+    }
+
+    private func recordRow(_ record: PersonalRecord, exercise: Exercise) -> some View {
+        HStack(spacing: 20) {
+            Image("IconPRBadge")
+                .frame(width: 40, height: 40)
+                .background(Theme.prBadge, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercise.name).font(.callout.weight(.medium))
+                Text(record.prType.displayName).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(WeightFormatter.string(kg: record.valueKg, unit: env.unit, includeUnit: true))
+                    .font(.subheadline.weight(.medium))
+                if let previous = record.previousValue, record.valueKg > previous {
+                    Text("+\(WeightFormatter.string(kg: record.valueKg - previous, unit: env.unit, includeUnit: true))")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.success)
+                }
+            }
+            .monospacedDigit()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private func reload() {
-        progress = env.weekProgress()
-        quickTemplates = env.templates.recentlyUsed()
-        if quickTemplates.isEmpty {
-            quickTemplates = Array(env.templates.builtInTemplates().prefix(3))
-        }
+        streak = env.streakOverview().streak
         let calendar = WeekCalendar()
-        let weekSessions = env.sessions.completedSessions(from: calendar.weekStart(for: Date()), to: calendar.weekEnd(for: Date()))
-        recentRecords = Array(
-            weekSessions.flatMap { $0.personalRecords ?? [] }
+        let start = calendar.weekStart(for: Date())
+        let previous = calendar.calendar.date(byAdding: .weekOfYear, value: -1, to: start) ?? start
+        func records(from: Date, to: Date) -> [PersonalRecord] {
+            env.sessions.completedSessions(from: from, to: to)
+                .flatMap { $0.personalRecords ?? [] }
                 .filter { $0.prType == .weight || $0.prType == .e1rm }
-                .sorted { $0.achievedAt > $1.achievedAt }
-                .prefix(3)
-        )
-        hasHistory = env.sessions.completedSessionCount() > 0
+        }
+        weekRecords = records(from: start, to: calendar.weekEnd(for: Date())).sorted { $0.achievedAt > $1.achievedAt }
+        lastWeekRecordCount = records(from: previous, to: start).count
+        overview = env.trainingOverview()
+        plan = env.planHome()
     }
 }
 
-/// "This week": Monday–Sunday dots, sessions vs target, weekly streak.
-struct WeekCard: View {
-    let progress: WeekProgress
+/// "My Plan ▾" / "Custom ▾": switches what Home shows.
+struct HomeModeMenu: View {
+    @Binding var selection: HomeMode
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("This week").font(.headline)
-                Spacer()
-                Label("\(progress.streakWeeks)", systemImage: "flame.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(progress.streakWeeks > 0 ? Color.orange : Color.secondary)
-                    .accessibilityLabel("\(progress.streakWeeks) week streak")
+        Menu {
+            // Quick Workout lives in "Something different today" on both modes.
+            Picker("Home mode", selection: $selection) {
+                Label("My Plan", systemImage: "sparkles").tag(HomeMode.plan)
+                Label("Custom", systemImage: "square.and.pencil").tag(HomeMode.custom)
             }
-            HStack {
-                ForEach(progress.days, id: \.self) { day in
-                    let trained = progress.trainedDays.contains(WeekCalendar().localDateString(for: day))
-                    let isToday = Calendar.current.isDateInToday(day)
-                    VStack(spacing: 6) {
-                        Text(day, format: .dateTime.weekday(.narrow))
-                            .font(.caption.weight(isToday ? .bold : .regular))
-                            .foregroundStyle(isToday ? .primary : .secondary)
-                        ZStack {
-                            Circle()
-                                .fill(trained ? Theme.accent : Theme.elevated)
-                                .frame(width: 30, height: 30)
-                            if trained {
-                                Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(day, format: .dateTime.weekday(.wide)) + Text(trained ? ", trained" : ""))
-                }
+        } label: {
+            HStack(spacing: 4) {
+                Text(selection == .plan ? "My Plan" : "Custom").font(.largeTitle.weight(.medium))
+                Image(systemName: "chevron.down").font(.headline)
             }
-            Text("\(progress.sessions) of \(progress.target) sessions")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            .foregroundStyle(.white)
+            .frame(minHeight: Theme.minTap)
         }
-        .card()
+        .accessibilityIdentifier("homeModeMenu")
     }
 }
 
-/// League card on Home. Leagues need an account (M4/M5), so for now it explains them.
+/// Home section title: blue eyebrow, title and a row of small facts ("6 exercises", "50 min").
+struct SectionHeader<Meta: View>: View {
+    var eyebrow: LocalizedStringKey
+    var title: Text
+    @ViewBuilder var meta: Meta
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(eyebrow).font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
+            title.font(.title2.weight(.medium)).foregroundStyle(.white)
+            HStack(spacing: 12) { meta }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .labelStyle(SmallIconLabelStyle())
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension SectionHeader where Meta == EmptyView {
+    init(eyebrow: LocalizedStringKey, title: Text) {
+        self.init(eyebrow: eyebrow, title: title) { EmptyView() }
+    }
+}
+
+private struct SmallIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
+    }
+}
+
+/// Streak, and this week's workouts, time and volume with the change from last week.
+struct WeeklySnapshot: View {
+    let overview: AppEnvironment.TrainingOverview
+    let streak: Int
+    let unit: WeightUnit
+
+    var body: some View {
+        let now = overview.thisWeek, last = overview.lastWeek
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(eyebrow: "Activity Summary", title: Text("Weekly Snapshot"))
+            HStack(alignment: .top, spacing: 16) {
+                NavigationLink { StreakView() } label: { flame }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(streak) week streak")
+                    .accessibilityHint("Shows your streak and rest weeks")
+                    .accessibilityIdentifier("streakButton")
+                stat(
+                    "\(now.sessions)", "Workouts",
+                    change: Double(now.sessions - last.sessions), changeText: "\(abs(now.sessions - last.sessions))"
+                )
+                stat(
+                    DurationFormatter.short(now.durationSec), "Duration",
+                    change: Double(now.durationSec / 60 - last.durationSec / 60),
+                    changeText: DurationFormatter.short(abs(now.durationSec - last.durationSec))
+                )
+                stat(
+                    WeightFormatter.volume(kg: now.volumeKg, unit: unit), "Volume",
+                    change: now.volumeKg - last.volumeKg,
+                    changeText: WeightFormatter.volume(kg: abs(now.volumeKg - last.volumeKg), unit: unit)
+                )
+            }
+        }
+    }
+
+    private var flame: some View {
+        VStack(spacing: 0) {
+            Image(systemName: "flame.fill")
+                .font(.system(size: 42))
+                .foregroundStyle(Theme.streakGradient)
+                .overlay {
+                    Text("\(streak)").font(.headline.weight(.medium)).foregroundStyle(.white).offset(y: 7)
+                }
+                .frame(width: 56, height: 56)
+            Text(streak == 1 ? "Week" : "Weeks")
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Theme.streakText)
+        }
+        .frame(minWidth: 64)
+        .contentShape(Rectangle())
+    }
+
+    private func stat(_ value: String, _ label: LocalizedStringKey, change: Double, changeText: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).font(.title2.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            ChangeChip(change: change, text: changeText)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Green ↗ or red ↘ pill with the change from last week.
+private struct ChangeChip: View {
+    let change: Double
+    let text: String
+
+    var body: some View {
+        let color = change > 0 ? Theme.success : change < 0 ? Theme.error : Color.secondary
+        HStack(spacing: 4) {
+            if change != 0 {
+                Image(systemName: change > 0 ? "arrow.up.right" : "arrow.down.right").font(.caption2.weight(.bold))
+            }
+            Text(text).font(.subheadline.weight(.medium)).monospacedDigit().lineLimit(1)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 6)
+        .frame(height: 24)
+        .background(color.opacity(0.16), in: Capsule())
+        .accessibilityLabel(change > 0 ? "up \(text)" : change < 0 ? "down \(text)" : "same as last week")
+    }
+}
+
+/// "Your Training": this week vs last week, and total lifted per week for 12 weeks.
+struct TrainingSection: View {
+    let overview: AppEnvironment.TrainingOverview
+    let unit: WeightUnit
+
+    var body: some View {
+        let now = overview.thisWeek, last = overview.lastWeek
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(eyebrow: "Performance Overview", title: Text("Your Training")) {
+                Label("Vs. last week", systemImage: "chart.line.uptrend.xyaxis")
+            }
+            VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack(alignment: .top, spacing: 16) {
+                        metric("Workouts", "\(now.sessions)", last: "\(last.sessions)")
+                        metric("Duration", DurationFormatter.short(now.durationSec), last: DurationFormatter.short(last.durationSec))
+                    }
+                    metric("Total lifted this week", volume(now.volumeKg), last: volume(last.volumeKg))
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    VolumeChart(weeks: overview.weeklyVolume, unit: unit)
+                    Text("Total lifted over the last 12 weeks").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: 28)
+        }
+    }
+
+    private func volume(_ kg: Double) -> String { WeightFormatter.volume(kg: kg, unit: unit) }
+
+    private func metric(_ label: LocalizedStringKey, _ value: String, last: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.subheadline)
+            Text(value).font(.title2.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text("Last week: \(last)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Weekly volume bars with the average as a line; this week is the brightest bar.
+private struct VolumeChart: View {
+    let weeks: [TrainingStats.WeekVolume]
+    let unit: WeightUnit
+
+    var body: some View {
+        let values = weeks.map { UnitConverter.fromKg($0.volumeKg, to: unit) }
+        let peak = max(values.max() ?? 0, 1)
+        let average = values.reduce(0, +) / Double(max(values.count, 1))
+        Chart {
+            ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
+                let value = values[index]
+                // ponytail: empty weeks get a stub bar so the 12-week rhythm stays visible
+                BarMark(
+                    x: .value("Week", week.weekStart, unit: .weekOfYear),
+                    y: .value("Total lifted", value > 0 ? value : peak * 0.02),
+                    width: .fixed(12)
+                )
+                .foregroundStyle(
+                    value <= 0 ? AnyShapeStyle(Color.white.opacity(0.16))
+                        : index == weeks.count - 1 ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.accent.opacity(0.65))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+            }
+            if average > 0 {
+                RuleMark(y: .value("Average", average))
+                    .foregroundStyle(Theme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 5)) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3])).foregroundStyle(Theme.border)
+                AxisValueLabel {
+                    if let amount = value.as(Double.self) {
+                        Text("\(amount.formatted(.number.notation(.compactName))) \(unit.symbol)")
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(Color.white.opacity(0.7))
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .month)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated)).font(.caption2).foregroundStyle(Color.white.opacity(0.7))
+            }
+        }
+        .frame(height: 150)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Total lifted per week, last 12 weeks")
+    }
+}
+
+/// "Weekly League": the first group's board (rank, top rows, gap to the next place), or an invite.
 struct LeagueTeaserCard: View {
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
-        Button {
-            env.selectedTab = .leagues
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "person.3.fill")
-                    .font(.title2)
-                    .foregroundStyle(Theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Weekly league").font(.headline).foregroundStyle(.primary)
+        if let group = env.leagues.groups.first {
+            standings(group)
+        } else {
+            invite
+        }
+    }
+
+    /// Appendix A.2: group, rank, countdown, the top rows and the gap to the next rank.
+    private func standings(_ group: LeagueGroup) -> some View {
+        let board = env.leagueBoards(for: group).first
+        let rows = board?.rows ?? []
+        return VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(eyebrow: "Weekly Competition", title: Text("Weekly League")) {
+                Label(group.name, systemImage: "person.2.fill")
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    Label(CountdownText.ends(from: context.date, to: env.leagues.closesAt(group)), systemImage: "clock")
+                }
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let rank = board?.me?.rank {
+                        HStack(alignment: .lastTextBaseline, spacing: 4) {
+                            Text("#\(rank)").font(.title.weight(.medium))
+                            Text("of \(rows.count)").font(.callout).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    VStack(spacing: 4) {
+                        ForEach(Self.topRows(rows)) { row(_: $0) }
+                    }
+                    if let gap = board?.me?.gapText {
+                        Text(gap).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                Button("View League") { env.selectedTab = .leagues }
+                    .buttonStyle(.secondary)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: 28)
+        }
+    }
+
+    private func row(_ row: BoardRow) -> some View {
+        HStack(spacing: 12) {
+            Text(row.rank.map { NumberFormatter.localizedString(from: NSNumber(value: $0), number: .ordinal) } ?? "–")
+                .font(.callout)
+                .monospacedDigit()
+                .frame(width: 32, alignment: .leading)
+            AvatarView(name: row.name, size: 40)
+                .overlay(alignment: .bottomTrailing) {
+                    if row.rank == 1 {
+                        Image(systemName: "crown.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.black)
+                            .frame(width: 16, height: 16)
+                            .background(Theme.prBadge, in: Circle())
+                            .offset(x: 3, y: 2)
+                    }
+                }
+            Text(row.isMe ? String(localized: "You") : row.name).font(.callout.weight(.medium)).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(row.valueText).font(.callout).monospacedDigit()
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background {
+            if row.isMe {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.accent.opacity(0.1))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.accent))
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Top three; if you are lower, the top two and you.
+    static func topRows(_ rows: [BoardRow]) -> [BoardRow] {
+        let top = Array(rows.prefix(3))
+        guard let me = rows.first(where: \.isMe), !top.contains(me) else { return top }
+        return Array(rows.prefix(2)) + [me]
+    }
+
+    private var invite: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(eyebrow: "Weekly Competition", title: Text("Weekly League"))
+            Button { env.selectedTab = .leagues } label: {
+                HStack(spacing: 14) {
+                    HStack(spacing: -14) {
+                        ForEach(1...3, id: \.self) { Image("Avatar\($0)").resizable().frame(width: 38, height: 38) }
+                    }
+                    .accessibilityHidden(true)
                     Text("Compete with friends on consistency, not just strength.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
                 }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassCard(cornerRadius: 28)
             }
-            .card()
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 }
 
