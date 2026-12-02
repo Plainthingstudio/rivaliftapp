@@ -383,7 +383,11 @@ Semua token terpusat, jadi seluruh app ikut berubah:
   scratchpad, tidak di repo). Artifact "Custom Flow": https://claude.ai/artifact/KqqALriUD83VByiTB8EsDZ
   (versi 24 Nov, sebelum menu Create workout dan editor baru).
 - Page **"App flows · 1 Dec 2026"** (`1277:2`, RIV-74, versi 2 RIV-75): semua screen app saat ini sebagai
-  layer editable, 8 section (1 Onboarding … 8 Leagues, 57 screen). Versi 2 dibangun dari kode SwiftUI:
+  layer editable, 57 screen. Disusun sebagai alur bercabang per tab (RIV-76): 1 Onboarding, 2 Home (hub
+  ke Plan, Streak, Swap, Something different, Workout, Custom), 3 Library, 4 Leagues, 5 Profile &
+  progress. Kotak kuning di screen = yang diklik; panah kuning berlabel ("Tap “Edit”") menuju screen
+  tujuan. Section memakai mode Dark dari koleksi variabel "Rivalift / Color" (fill hasil impor terikat
+  ke variabel itu; tanpa mode Dark latar screen jadi terang). Versi 2 dibangun dari kode SwiftUI:
   warna dari token `Theme.swift` (mis. teks sekunder `rgba(235,235,245,0.6)`, bukan putih 60%), glow
   `ScreenBackground` persis, dan layar yang bisa di-scroll menjadi satu frame panjang (Home 1866 pt,
   Active workout 2051, Settings 2175 …). Screenshot dari `RivaliftUITests/ScreenCaptureTests`
