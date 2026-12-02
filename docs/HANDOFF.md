@@ -382,13 +382,19 @@ Semua token terpusat, jadi seluruh app ikut berubah:
   · Workout masih memakai Custom lama. Generatornya HTML → `html_to_figma` (skrip sementara di
   scratchpad, tidak di repo). Artifact "Custom Flow": https://claude.ai/artifact/KqqALriUD83VByiTB8EsDZ
   (versi 24 Nov, sebelum menu Create workout dan editor baru).
-- Page **"App flows · 1 Dec 2026"** (`1277:2`, RIV-74): semua screen app saat ini sebagai layer editable,
-  8 section (1 Onboarding … 8 Leagues, 72 screen). Cara membuatnya: `RivaliftUITests/ScreenCaptureTests`
-  menelusuri semua flow dan menyimpan PNG (`TEST_RUNNER_CAPTURE_DIR=/path xcodebuild … test
-  -only-testing:RivaliftUITests/ScreenCaptureTests`; tanpa variabel itu test di-skip), lalu tiap screen
-  dibangun ulang sebagai HTML dan diimpor dengan `html_to_figma` (generator di scratchpad, tidak di repo).
-  Catatan impor: `html_to_figma` mengubah fill `#000` menjadi abu-abu terang `#F2F2F7`; setelah impor
-  ganti kembali fill itu menjadi hitam lewat `use_figma`.
+- Page **"App flows · 1 Dec 2026"** (`1277:2`, RIV-74, versi 2 RIV-75): semua screen app saat ini sebagai
+  layer editable, 8 section (1 Onboarding … 8 Leagues, 57 screen). Versi 2 dibangun dari kode SwiftUI:
+  warna dari token `Theme.swift` (mis. teks sekunder `rgba(235,235,245,0.6)`, bukan putih 60%), glow
+  `ScreenBackground` persis, dan layar yang bisa di-scroll menjadi satu frame panjang (Home 1866 pt,
+  Active workout 2051, Settings 2175 …). Screenshot dari `RivaliftUITests/ScreenCaptureTests`
+  (`TEST_RUNNER_CAPTURE_DIR=/path xcodebuild … test -only-testing:RivaliftUITests/ScreenCaptureTests`;
+  tanpa variabel itu test di-skip) hanya dipakai untuk state dan data contoh. Generator HTML →
+  `html_to_figma` ada di scratchpad, tidak di repo. Catatan impor:
+  - `mask-image` CSS hilang saat impor. Progressive blur hero Home diganti setelah impor dengan layer
+    blur PROGRESSIVE milik Figma (radius 0 → 40, mulai 43% tinggi foto) lewat `use_figma`.
+  - Foto latihan: pakai HEIC transparan dari `Assets.xcassets/Exercises`, bukan JPG berlatar putih.
+  - Teks rata tengah bisa tidak membungkus; cek teks yang keluar dari frame 402 pt setelah impor.
+  - Safe area atas di screenshot iPhone 17 Pro 62 pt; nav bar inline 62–116.
 
 ## Notion
 
