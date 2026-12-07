@@ -422,7 +422,7 @@ extension AppEnvironment {
         return PlanHome(
             program: program,
             title: currentPlan.title,
-            subtitle: String(localized: "\(Self.splitName(for: program.name)) · \(weekdays.count) days a week"),
+            subtitle: String(AttributedString(localized: "\(Self.splitName(for: program.name)) · ^[\(weekdays.count) day](inflect: true) a week").characters),
             progress: progress,
             week: week,
             daysPerWeek: weekdays.count,
@@ -504,7 +504,7 @@ extension AppEnvironment {
 
     /// "3 sets · 8 reps · 40 kg": the template's sets and reps plus the suggested weight (PRG-01).
     func prescription(for item: TemplateExercise) -> String {
-        var parts = [String(localized: "\(item.setCount) sets")]
+        var parts = [String(AttributedString(localized: "^[\(item.setCount) set](inflect: true)").characters)]
         if item.targetReps > 0 { parts.append(String(localized: "\(item.targetReps) reps")) }
         if let exercise = planExercise(for: item), exercise.type == .weightReps,
            let suggestion = ProgressionEngine.suggest(

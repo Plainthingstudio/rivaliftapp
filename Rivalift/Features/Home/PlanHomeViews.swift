@@ -221,7 +221,7 @@ struct PlanToday: View {
                 SectionHeader(eyebrow: "Today's Workout", title: Text("Rest day"))
                 status(
                     icon: "moon.zzz.fill",
-                    text: "Your muscles grow while you recover. \(plan.doneThisWeek) of \(plan.daysPerWeek) workouts done this week."
+                    text: "Your muscles grow while you recover. \(plan.doneThisWeek) of ^[\(plan.daysPerWeek) workout](inflect: true) done this week."
                 )
                 nextUp
             }
@@ -359,8 +359,8 @@ struct PlanStartButton: View {
     var body: some View {
         Group {
             if env.workout.session != nil {
-                Button("Resume workout") { env.workout.isPresented = true }
-                    .buttonStyle(.primary)
+                // The mini workout bar (RootView) already resumes it; a second button stacked on it.
+                EmptyView()
             } else if plan.week.today.state == .today, let workout = plan.workout(plan.week.today.workoutID) {
                 Button { env.workout.requestStart(.template(workout.id, swaps: env.todaySwaps())) } label: {
                     HStack(spacing: 6) {

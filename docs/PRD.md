@@ -736,7 +736,7 @@ Diperbarui 30 Nov 2026: My Plan mengikuti Figma "Home - Active workout" (node 11
   - **Your Training**: workouts, durasi, dan total beban minggu ini dengan nilai minggu lalu, plus grafik batang 12 minggu (rata-rata sebagai garis).
   - **Weekly League**: nama grup dan hitung mundur, "#2 of 6", top 3 (atau top 2 + user) dengan peringkat 1st/2nd, mahkota untuk juara, baris user disorot, selisih poin, tombol "View League". Tanpa grup: ajakan membuat atau bergabung.
   - **Your Records**: rentang minggu, jumlah PR baru minggu ini dan selisih vs minggu lalu, 3 rekor terbaru (badge PR kuning, jenis rekor, nilai, kenaikan dari rekor sebelumnya).
-- Jika ada sesi aktif, tombol mulai berubah menjadi "Resume workout".
+- Jika ada sesi aktif, tombol mulai disembunyikan; mini workout bar di atas tab bar menjadi tombol lanjut.
 
 ### A.3 Active Workout
 

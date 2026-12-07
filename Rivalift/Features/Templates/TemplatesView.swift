@@ -121,7 +121,7 @@ struct TemplateRowCard: View {
                     DividedText(parts: Array(template.orderedExercises.compactMap(\.exercise?.name).prefix(3)))
                 }
                 HStack(spacing: 4) {
-                    InfoChip(icon: "Icon_chip_repeat", text: String(localized: "\(template.totalSets) sets"), fill: Color(red: 64 / 255, green: 87 / 255, blue: 235 / 255).opacity(0.24))
+                    InfoChip(icon: "Icon_chip_repeat", text: String(AttributedString(localized: "^[\(template.totalSets) set](inflect: true)").characters), fill: Color(red: 64 / 255, green: 87 / 255, blue: 235 / 255).opacity(0.24))
                     InfoChip(icon: "Icon_chip_clock", text: String(localized: "\(template.estimatedDurationMin) min"), fill: Color(red: 64 / 255, green: 87 / 255, blue: 235 / 255).opacity(0.24))
                 }
             }

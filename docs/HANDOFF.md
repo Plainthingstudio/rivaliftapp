@@ -107,8 +107,8 @@ maksimal 2 disimpan.
     "Strength basics", "Full body burn").
 - **UI** `Features/Home/PlanHomeViews.swift`: `PlanCard`, `PlanWeekStrip` (label pendek dari nama
   template lewat `shortLabel`), `PlanToday` (daftar latihan hari ini, atau kartu rest/done dengan
-  "Next up"), `PlanStartButton` (menempel di bawah: "Start today's workout" / "Train anyway · …" /
-  "Resume workout").
+  "Next up"), `PlanStartButton` (menempel di bawah: "Start today's workout" / "Train anyway · …";
+  kosong saat ada sesi aktif, karena mini workout bar sudah jadi tombol lanjut).
 - **Menu mode** di header Home: "My Plan ▾" / "Custom ▾" (`UserSettings.homeMode`,
   `homeModeRaw`). Isi Custom lihat bagian 8. Tanpa plan, Home selalu Custom. UI test pindah ke
   Custom lewat helper `openStartScreen` (menunggu `startPickExercises`).

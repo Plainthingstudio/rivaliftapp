@@ -117,7 +117,7 @@ struct EstimateCard: View {
             Text("Your estimate this week")
             VStack(alignment: .leading, spacing: 6) {
                 Text("\(breakdown.total) pts").font(.title.weight(.medium)).monospacedDigit()
-                Text("Based on \(breakdown.validSessions) workouts and a \(streakWeeks)-week streak.")
+                Text("Based on ^[\(breakdown.validSessions) workout](inflect: true) and a \(streakWeeks)-week streak.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

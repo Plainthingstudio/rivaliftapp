@@ -100,9 +100,9 @@ struct TemplateDetailView: View {
 
     private func setsText(_ item: TemplateExercise) -> String {
         if item.exercise?.type == .duration || item.targetReps == 0 {
-            return String(localized: "\(item.setCount) sets")
+            return String(AttributedString(localized: "^[\(item.setCount) set](inflect: true)").characters)
         }
-        return String(localized: "\(item.setCount) sets x \(item.targetReps) reps")
+        return String(AttributedString(localized: "^[\(item.setCount) set](inflect: true) x ^[\(item.targetReps) rep](inflect: true)").characters)
     }
 
 }

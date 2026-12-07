@@ -73,7 +73,7 @@ struct MiniWorkoutBar: View {
                         .foregroundStyle(Theme.accent)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(session.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                        Text("\(DurationFormatter.clock(Int(context.date.timeIntervalSince(session.startedAt)))) · \(session.completedSetCount) sets")
+                        Text("\(DurationFormatter.clock(Int(context.date.timeIntervalSince(session.startedAt)))) · ^[\(session.completedSetCount) set](inflect: true)")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }

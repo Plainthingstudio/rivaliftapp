@@ -271,7 +271,7 @@ struct PlanDetailView: View {
             Toggle(isOn: $fitThisWeek) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(catchUp.count < days
-                         ? String(localized: "Fit ^[\(catchUp.count) workout](inflect: true) into this week")
+                         ? String(AttributedString(localized: "Fit ^[\(catchUp.count) workout](inflect: true) into this week").characters)
                          : String(localized: "Fit all \(days) workouts into this week"))
                         .font(.subheadline.weight(.medium))
                     Text(fitThisWeek

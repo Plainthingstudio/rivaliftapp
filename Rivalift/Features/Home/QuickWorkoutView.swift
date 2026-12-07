@@ -98,7 +98,7 @@ struct QuickWorkoutView: View {
                         ExercisePhoto(exercise: entry.exercise, width: 56, height: 42)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.exercise.name).font(.subheadline)
-                            Text(entry.item.reps > 0 ? "\(entry.item.sets) × \(entry.item.reps)" : String(localized: "\(entry.item.sets) sets"))
+                            Text(entry.item.reps > 0 ? "\(entry.item.sets) × \(entry.item.reps)" : String(AttributedString(localized: "^[\(entry.item.sets) set](inflect: true)").characters))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()

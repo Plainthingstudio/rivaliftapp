@@ -65,7 +65,7 @@ struct CustomHome: View {
                 Text("This week")
                 Spacer()
                 if let progress {
-                    Text("\(progress.sessions) of \(progress.target) sessions")
+                    Text("\(progress.sessions) of ^[\(progress.target) session](inflect: true)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -238,7 +238,7 @@ struct CustomHome: View {
                 }
             }
             DividedText(parts: Array(routine.orderedExercises.compactMap(\.exercise?.name).prefix(3)))
-            Text("\(routine.totalSets) sets · \(routine.estimatedDurationMin) min")
+            Text("^[\(routine.totalSets) set](inflect: true) · \(routine.estimatedDurationMin) min")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

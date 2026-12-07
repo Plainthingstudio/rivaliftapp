@@ -55,7 +55,7 @@ struct StreakView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("This week").font(.headline.weight(.medium))
                 Spacer()
-                Text("\(min(done, target)) of \(target) workouts").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                Text("\(min(done, target)) of ^[\(target) workout](inflect: true)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
             HStack(spacing: 6) {
                 ForEach(0..<max(target, 1), id: \.self) { index in
