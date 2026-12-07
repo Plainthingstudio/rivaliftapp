@@ -42,7 +42,15 @@ final class ScreenCaptureTests: XCTestCase {
     @MainActor private func labelled(_ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
-    @MainActor private func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+    /// The system back button, or the round Back / Close button on pages that hide the bar.
+    @MainActor private func back() {
+        let bar = app.navigationBars.buttons.element(boundBy: 0)
+        if bar.exists { bar.tap(); return }
+        for label in ["Back", "Close"] where app.buttons[label].firstMatch.exists {
+            app.buttons[label].firstMatch.tap()
+            return
+        }
+    }
     @MainActor private func scrollTop() { for _ in 0..<3 { app.swipeDown() } }
 
     /// Onboarding with 3 days a week (today, +2, +4) so the plan has a workout today.

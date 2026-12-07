@@ -64,32 +64,37 @@ struct MiniWorkoutBar: View {
     let session: WorkoutSession
     var onOpen: () -> Void
 
+    /// Figma "Timer bar - Active workout": white pill, blue dot, elapsed time, ▶.
     var body: some View {
         Button(action: onOpen) {
             TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
-                HStack(spacing: 12) {
-                    Image(systemName: "figure.strengthtraining.traditional")
-                        .font(.title3)
-                        .foregroundStyle(Theme.accent)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(session.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                        Text("\(DurationFormatter.clock(Int(context.date.timeIntervalSince(session.startedAt)))) · ^[\(session.completedSetCount) set](inflect: true)")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Image("IconMiniDot").accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Workout in progress").font(.callout.weight(.medium)).lineLimit(1)
+                        Text(Self.elapsed(context.date.timeIntervalSince(session.startedAt)))
+                            .font(.subheadline)
+                            .monospacedDigit()
                     }
                     Spacer()
-                    Image(systemName: "chevron.up")
-                        .foregroundStyle(.secondary)
+                    Image("IconMiniPlay").accessibilityHidden(true)
+                        .padding(.trailing, 12)
                 }
-                .padding(12)
-                .frame(minHeight: Theme.minTap)
-                .glassCard(cornerRadius: 22)
+                .foregroundStyle(.black)
+                .padding(.leading, 12)
+                .frame(height: 56)
+                .background(.white, in: Capsule())
                 .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Resume workout \(session.name)")
         .accessibilityIdentifier("miniWorkoutBar")
+    }
+
+    /// "9m 55s", "1h 2m 5s".
+    static func elapsed(_ seconds: TimeInterval) -> String {
+        Duration.seconds(Int(max(0, seconds))).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow))
     }
 }
 

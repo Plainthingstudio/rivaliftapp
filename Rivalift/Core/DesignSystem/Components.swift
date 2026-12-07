@@ -81,9 +81,8 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.medium))
             .frame(maxWidth: .infinity, minHeight: 48)
-            .foregroundStyle(.black)
-            .background(.white, in: Capsule())
-            .opacity(isEnabled ? 1 : 0.4)
+            .foregroundStyle(isEnabled ? Color.black : Color.white.opacity(0.4))
+            .background(isEnabled ? Color.white : Color.white.opacity(0.12), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
@@ -98,6 +97,66 @@ struct SecondaryButtonStyle: ButtonStyle {
             .background(Theme.glassControl, in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.3)))
             .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+extension View {
+    /// Small glass capsule for a short action next to a title ("+ Add", "Reorder").
+    func glassPill() -> some View {
+        padding(.horizontal, 14)
+            .frame(minHeight: Theme.minTap)
+            .background(.white.opacity(0.08), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.2)))
+            .contentShape(Capsule())
+    }
+}
+
+/// 44 pt round glass button with a 24 pt icon: close and back on full-screen pages.
+struct CircleIconButton: View {
+    let icon: String
+    let label: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(icon)
+                .frame(width: Theme.minTap, height: Theme.minTap)
+                .background(Theme.glassFill, in: Circle())
+                .overlay(Circle().strokeBorder(Theme.border))
+                .shadow(color: .black.opacity(0.12), radius: 20, y: 8)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// A 16 pt icon and a short fact ("3 Exercises", "55 min").
+struct MetaLabel: View {
+    let icon: String
+    let text: Text
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(icon).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+            text.foregroundStyle(.secondary)
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+    }
+}
+
+/// "3 Exercises · 18 Sets · 55 min" on routine cards.
+struct RoutineMeta: View {
+    let template: WorkoutTemplate
+
+    var body: some View {
+        HStack(spacing: 12) {
+            MetaLabel(icon: "Icon_meta_exercises", text: Text("^[\(template.orderedExercises.count) Exercise](inflect: true)"))
+            MetaLabel(icon: "Icon_meta_sets", text: Text("^[\(template.totalSets) Set](inflect: true)"))
+            MetaLabel(icon: "Icon_meta_duration", text: Text("\(template.estimatedDurationMin) min"))
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

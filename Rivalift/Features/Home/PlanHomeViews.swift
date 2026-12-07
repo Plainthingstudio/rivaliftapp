@@ -17,7 +17,7 @@ struct PlanHero: View {
             }
             .padding(.horizontal)
             .padding(.top, 12)
-            PlanWeekStrip(plan: plan)
+            PlanWeekStrip(days: plan.week.days, today: plan.week.today.date) { PlanWeekStrip.shortLabel(plan.workout($0.workoutID)?.name) }
             Spacer(minLength: 150)
             info
         }
@@ -120,12 +120,15 @@ struct PlanHero: View {
 }
 
 /// Monday to Sunday: done days get a blue check, workout days a dot, today a frosted pill.
+/// Custom mode passes its routine week; `label` names a day's workout for VoiceOver.
 struct PlanWeekStrip: View {
-    let plan: AppEnvironment.PlanHome
+    let days: [PlanWeek.Day]
+    let today: Date
+    var label: (PlanWeek.Day) -> String = { _ in "" }
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(plan.week.days.enumerated()), id: \.offset) { _, day in
+            ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 column(day).frame(maxWidth: .infinity)
             }
         }
@@ -133,7 +136,7 @@ struct PlanWeekStrip: View {
     }
 
     private func column(_ day: PlanWeek.Day) -> some View {
-        let isToday = day.date == plan.week.today.date
+        let isToday = Calendar.current.isDate(day.date, inSameDayAs: today)
         return VStack(spacing: 6) {
             Text(day.date.formatted(.dateTime.weekday(.abbreviated)))
                 .font(.subheadline)
@@ -152,7 +155,7 @@ struct PlanWeekStrip: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText(day, label: Self.shortLabel(plan.workout(day.workoutID)?.name)))
+        .accessibilityLabel(accessibilityText(day, label: label(day)))
     }
 
     @ViewBuilder

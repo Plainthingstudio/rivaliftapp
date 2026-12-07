@@ -20,6 +20,8 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 32) {
                 if showsPlan, let plan {
                     PlanHero(plan: plan, homeMode: homeMode)
+                } else {
+                    CustomHome(homeMode: plan == nil ? nil : homeMode, streak: streak?.current)
                 }
                 VStack(alignment: .leading, spacing: 32) {
                     if showsPlan, let plan {
@@ -29,12 +31,6 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             PlanToday(plan: plan)
                             SomethingDifferentRow()
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 14) {
-                            header
-                            resumeButton
-                            CustomHome()
                         }
                     }
                     if let overview, overview.totalWorkouts > 0 { TrainingSection(overview: overview, unit: env.unit) }
@@ -55,54 +51,11 @@ struct HomeView: View {
         .onChange(of: env.dataVersion) { _, _ in reload() }
     }
 
-    /// Custom mode: date, the mode switcher ("Custom ▾") and the weekly streak.
-    private var header: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Date(), format: .dateTime.weekday(.wide).day().month())
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if plan != nil {
-                    HomeModeMenu(selection: homeMode)
-                } else {
-                    Text("Home").font(.largeTitle.weight(.medium)).frame(minHeight: Theme.minTap)
-                }
-            }
-            Spacer()
-            if let streak {
-                NavigationLink { StreakView() } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill").foregroundStyle(Theme.heat)
-                        Text("\(streak.current)").font(.callout.weight(.medium)).monospacedDigit()
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: Theme.minTap)
-                    .background(Theme.glassFill, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.border))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(streak.current) week streak")
-                .accessibilityHint("Shows your streak and rest weeks")
-                .accessibilityIdentifier("streakButton")
-            }
-        }
-        .padding(.top, 12)
-    }
-
     private var homeMode: Binding<HomeMode> {
         Binding(
             get: { env.settings.homeMode },
             set: { env.settings.homeMode = $0; env.saveSettings() }
         )
-    }
-
-    @ViewBuilder
-    private var resumeButton: some View {
-        if env.workout.session != nil {
-            Button("Resume workout") { env.workout.isPresented = true }
-                .buttonStyle(.primary)
-        }
     }
 
     private var records: some View {

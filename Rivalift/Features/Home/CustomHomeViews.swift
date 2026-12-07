@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Custom mode on Home (PLAN-05): for people with their own routines. This week by routine,
-/// today's routine, all routines with ▶, and "Something different today". No plan advice here.
+/// Custom mode on Home (PLAN-05), Figma "Custom / Home" (node 1408:11603): a blue header with
+/// the week by routine, the user's routines with ▶, and "Something different today".
 struct CustomHome: View {
     @Environment(AppEnvironment.self) private var env
+    /// Nil without a plan: the title is then plain "Home" instead of the mode menu.
+    var homeMode: Binding<HomeMode>?
+    var streak: Int?
     @State private var routines: [WorkoutTemplate] = []
     @State private var week: [RoutineWeek.Day] = []
-    @State private var progress: WeekProgress?
     @State private var editing: WorkoutTemplate?
     @State private var toDelete: WorkoutTemplate?
     @State private var isBrowsing = false
@@ -16,18 +18,18 @@ struct CustomHome: View {
     private static let today = (Calendar.current.component(.weekday, from: Date()) + 5) % 7 + 1 // ISO: Monday = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            weekCard
-            if let routine = todayRoutine { todayCard(routine) }
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 32) {
+            hero
+            VStack(alignment: .leading, spacing: 16) {
                 header
                 if routines.isEmpty {
                     emptyCard
                 } else {
                     ForEach(routines) { row($0) }
                 }
+                SomethingDifferentRow()
             }
-            SomethingDifferentRow()
+            .padding(.horizontal)
         }
         .navigationDestination(item: $editing) { TemplateEditorView(template: $0) }
         .navigationDestination(isPresented: $isBrowsing) { TemplatesView(opensPrograms: true) }
@@ -52,168 +54,145 @@ struct CustomHome: View {
         .onChange(of: env.dataVersion) { _, _ in reload() }
     }
 
-    private var todayRoutine: WorkoutTemplate? {
-        guard let id = week.first(where: { $0.weekday == Self.today })?.routineID else { return nil }
-        return routines.first { $0.id == id }
-    }
+    // MARK: Header
 
-    // MARK: This week
-
-    private var weekCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("This week")
-                Spacer()
-                if let progress {
-                    Text("\(progress.sessions) of ^[\(progress.target) session](inflect: true)")
-                        .font(.caption)
+    /// Date, "Custom ▾", the streak and this week's days on a blue fade with rounded bottom corners.
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Date(), format: .dateTime.weekday(.wide).day().month())
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    if let homeMode {
+                        HomeModeMenu(selection: homeMode)
+                    } else {
+                        Text("Home").font(.largeTitle.weight(.medium)).frame(minHeight: Theme.minTap)
+                    }
                 }
+                Spacer()
+                // ponytail: Figma has a bell here; there are no in-app notifications yet, so the streak stays
+                if let streak { streakButton(streak) }
             }
-            HStack(spacing: 4) {
-                ForEach(week, id: \.weekday) { column($0) }
-            }
-            if week.allSatisfy({ $0.routineID == nil }) {
-                Text("Give your routines days to see your week here.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            .padding(.horizontal)
+            .padding(.top, 12)
+            PlanWeekStrip(days: stripDays, today: Date()) { day in
+                routines.first { $0.id == day.workoutID }?.name ?? ""
             }
         }
-        .padding(16)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
-    }
-
-    private func column(_ day: RoutineWeek.Day) -> some View {
-        let isToday = day.weekday == Self.today
-        let name = routines.first { $0.id == day.routineID }?.name
-        let label = name.map { String($0.split(separator: " ").first ?? "") } ?? String(localized: "Rest")
-        let symbol = Calendar(identifier: .iso8601).shortWeekdaySymbols[day.weekday % 7]
-        return VStack(spacing: 5) {
-            Text(isToday ? String(localized: "Today") : symbol)
-                .font(.caption2.weight(isToday ? .semibold : .regular))
-                .foregroundStyle(isToday ? .primary : .secondary)
-            marker(day.state)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(day.routineID == nil ? AnyShapeStyle(.tertiary) : isToday ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
         .background {
-            if isToday {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.accent.opacity(0.16))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.accent.opacity(0.45)))
+            VStack(spacing: 0) {
+                Color.black.frame(height: 200)
+                LinearGradient(colors: [.black, Theme.accent.opacity(0.6)], startPoint: .top, endPoint: .bottom)
             }
+            .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
+                // ponytail: reaches up under the status bar, like PlanHero
+                .padding(.top, -200)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(Calendar(identifier: .iso8601).weekdaySymbols[day.weekday % 7]), \(name ?? String(localized: "rest day"))\(day.state == .done ? String(localized: ", done") : "")"))
     }
 
-    @ViewBuilder
-    private func marker(_ state: RoutineWeek.State) -> some View {
-        switch state {
-        case .done:
-            Circle().fill(Theme.primaryGradient).frame(width: 26, height: 26)
-                .overlay { Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(.white) }
-        case .today:
-            Circle().strokeBorder(Theme.accent, lineWidth: 2).frame(width: 26, height: 26)
-        case .upcoming:
-            Circle().strokeBorder(.white.opacity(0.2), lineWidth: 2).frame(width: 26, height: 26)
-        case .missed:
-            Circle().strokeBorder(.white.opacity(0.15), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 26, height: 26)
-        case .rest:
-            Circle().fill(.white.opacity(0.16)).frame(width: 6, height: 6).frame(width: 26, height: 26)
+    private func streakButton(_ streak: Int) -> some View {
+        NavigationLink { StreakView() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill").foregroundStyle(Theme.heat)
+                Text("\(streak)").font(.callout.weight(.medium)).monospacedDigit()
+            }
+            .glassPill()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(streak) week streak")
+        .accessibilityHint("Shows your streak and rest weeks")
+        .accessibilityIdentifier("streakButton")
+    }
+
+    /// The routine week as strip days: dates of this week, the routine as the day's workout.
+    private var stripDays: [PlanWeek.Day] {
+        let start = WeekCalendar().weekStart(for: Date())
+        return week.map { day in
+            let date = Calendar.current.date(byAdding: .day, value: day.weekday - 1, to: start) ?? start
+            let state: PlanWeek.State = switch day.state {
+            case .done: .done
+            case .today: .today
+            case .upcoming: .upcoming
+            case .missed: .missed
+            case .rest: .rest
+            }
+            return PlanWeek.Day(date: date, state: state, workoutID: day.routineID)
         }
     }
 
     // MARK: Routines
 
-    private func todayCard(_ routine: WorkoutTemplate) -> some View {
-        let done = week.first { $0.weekday == Self.today }?.state == .done
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(done ? "TODAY · DONE" : "TODAY")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-            HStack(spacing: 12) {
-                NavigationLink { TemplateDetailView(template: routine) } label: {
-                    summary(routine, titleFont: .title3.weight(.medium))
-                }
-                .buttonStyle(.plain)
-                playButton(routine)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).strokeBorder(Theme.accent.opacity(0.5)))
-        .accessibilityIdentifier("todayRoutine")
-    }
-
     private var header: some View {
-        HStack {
-            Text("Your routines").font(.headline.weight(.medium))
-            Spacer()
+        HStack(alignment: .bottom, spacing: 16) {
+            SectionHeader(eyebrow: "Train Your Way", title: Text("Your Routines"))
+            Spacer(minLength: 0)
             if !routines.isEmpty {
                 Menu {
-                    newRoutineButtons
+                    Button { newRoutine() } label: { Label("Build my own", systemImage: "square.and.pencil") }
+                    Button { isBrowsing = true } label: { Label("Start from a ready-made one", systemImage: "square.grid.2x2") }
                 } label: {
-                    Image(systemName: "plus")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Theme.glassFill, in: Circle())
-                        .overlay(Circle().strokeBorder(Theme.border))
-                        .frame(width: Theme.minTap, height: Theme.minTap)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 4) {
+                        Image("IconPlus").accessibilityHidden(true)
+                        Text("Add").font(.callout.weight(.semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .glassPill()
                 }
                 .accessibilityLabel("New routine")
                 .accessibilityIdentifier("newRoutineMenu")
             }
         }
-        .padding(.leading, 4)
-    }
-
-    @ViewBuilder
-    private var newRoutineButtons: some View {
-        Button { newRoutine() } label: { Label("Build my own", systemImage: "square.and.pencil") }
-        Button { isBrowsing = true } label: { Label("Start from a ready-made one", systemImage: "square.grid.2x2") }
     }
 
     private var emptyCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Add your first routine").font(.title3.weight(.medium))
+                Text("Add your first routine").font(.headline.weight(.medium))
                 Text("Save the workout you already do. Next time it starts in one tap.")
-                    .font(.subheadline)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            Button { newRoutine() } label: { Label("Build my own", systemImage: "square.and.pencil") }
-                .buttonStyle(.primary)
-                .accessibilityIdentifier("buildRoutine")
-            Button { isBrowsing = true } label: { Label("Start from a ready-made one", systemImage: "square.grid.2x2") }
-                .buttonStyle(.secondary)
-                .accessibilityIdentifier("browseReadyMade")
+            VStack(spacing: 8) {
+                Button { newRoutine() } label: { Label("Build My Own", systemImage: "square.and.pencil") }
+                    .buttonStyle(.primary)
+                    .accessibilityIdentifier("buildRoutine")
+                Button("Start From a Ready-made One") { isBrowsing = true }
+                    .buttonStyle(.secondary)
+                    .accessibilityIdentifier("browseReadyMade")
+            }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
+        .glassCard(cornerRadius: 28)
     }
 
     /// Tap the card for details, ▶ to start, long-press to edit, duplicate or delete.
     private func row(_ routine: WorkoutTemplate) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             NavigationLink { TemplateDetailView(template: routine) } label: {
-                summary(routine, titleFont: .callout)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(routine.name).font(.callout.weight(.medium)).lineLimit(1)
+                    RoutineMeta(template: routine)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            playButton(routine)
+            Button { env.workout.requestStart(.template(routine.id)) } label: {
+                Image("IconPlayDark")
+                    .frame(width: 48, height: 48)
+                    .background(.white, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Start \(routine.name)")
         }
         .padding(16)
-        .glassCard()
+        .padding(.vertical, 4)
+        .glassCard(cornerRadius: 28)
         .contextMenu {
             Button("Edit", systemImage: "pencil") { editing = routine }
             Button("Duplicate", systemImage: "plus.square.on.square") {
@@ -222,46 +201,7 @@ struct CustomHome: View {
             }
             Button("Delete", systemImage: "trash", role: .destructive) { toDelete = routine }
         }
-    }
-
-    private func summary(_ routine: WorkoutTemplate, titleFont: Font) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(routine.name).font(titleFont).lineLimit(1)
-                if !routine.weekdays.isEmpty {
-                    Text(Self.days(routine.weekdays))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .overlay(Capsule().strokeBorder(Theme.border))
-                }
-            }
-            DividedText(parts: Array(routine.orderedExercises.compactMap(\.exercise?.name).prefix(3)))
-            Text("^[\(routine.totalSets) set](inflect: true) · \(routine.estimatedDurationMin) min")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-
-    private func playButton(_ routine: WorkoutTemplate) -> some View {
-        Button { env.workout.requestStart(.template(routine.id)) } label: {
-            Image(systemName: "play.fill")
-                .font(.body)
-                .foregroundStyle(.black)
-                .frame(width: Theme.minTap, height: Theme.minTap)
-                .background(.white, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Start \(routine.name)")
-    }
-
-    /// "Mon · Fri".
-    static func days(_ weekdays: Set<Int>) -> String {
-        let symbols = Calendar(identifier: .iso8601).shortWeekdaySymbols
-        return weekdays.sorted().map { symbols[$0 % 7] }.joined(separator: " · ")
+        .accessibilityIdentifier(routine.weekdays.contains(Self.today) ? "todayRoutine" : "routine")
     }
 
     // MARK: Actions
@@ -281,16 +221,17 @@ struct CustomHome: View {
 
     private func reload() {
         // A routine without exercises has nothing to start (a new one left before adding any).
-        routines = env.templates.userTemplates().filter { !$0.orderedExercises.isEmpty }
+        let all = env.templates.userTemplates().filter { !$0.orderedExercises.isEmpty }
+        // Today's routine first.
+        routines = all.filter { $0.weekdays.contains(Self.today) } + all.filter { !$0.weekdays.contains(Self.today) }
         let current = env.weekProgress()
-        progress = current
         let calendar = WeekCalendar()
         var trained = Set<Int>()
         for (index, day) in current.days.enumerated() where current.trainedDays.contains(calendar.localDateString(for: day)) {
             trained.insert(index + 1)
         }
         var assignments: [Int: UUID] = [:]
-        for routine in routines {
+        for routine in all {
             for weekday in routine.weekdays { assignments[weekday] = routine.id }
         }
         week = RoutineWeek.make(assignments: assignments, trainedWeekdays: trained, today: Self.today)
@@ -314,25 +255,23 @@ struct SomethingDifferentRow: View {
 
     var body: some View {
         Button { isSheetPresented = true } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "shuffle")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.primaryGradient, in: Circle())
+            HStack(spacing: 16) {
+                Image("IconShuffle")
+                    .frame(width: 48, height: 48)
+                    .background(.white.opacity(0.04), in: Circle())
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Something different today").font(.callout)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Something different today").font(.callout.weight(.medium))
                     Text("Pick exercises, repeat your last one, or get a suggestion")
-                        .font(.caption)
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
-                Image("IconChevronCircle").accessibilityHidden(true)
+                Image("IconChevron").accessibilityHidden(true)
             }
             .padding(16)
-            .glassCard()
+            .glassCard(cornerRadius: 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -412,53 +351,58 @@ struct SomethingDifferentRow: View {
     }
 }
 
-/// Shown once, the first time Custom opens: what Custom is for.
+/// Shown once, the first time Custom opens: what Custom is for (Figma "Custom / Intro").
 struct CustomIntroSheet: View {
     @Environment(\.dismiss) private var dismiss
     let onBuild: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Custom is for your own routines").font(.title.weight(.medium))
+        VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                Text("Custom is for your own routines").font(.largeTitle)
                 Text("You decide what to train. Rivalift keeps it ready and logs it.")
-                    .font(.subheadline)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            point("list.bullet", "Save your routines", "Build the workouts you already do, or start from a ready-made one. Give each its days.")
-            point("play.fill", "Start in one tap", "Home shows today's routine. Tap play and log as you go.")
-            point("shuffle", "Something different today?", "Pick exercises or get a suggestion. Save it as a routine after.")
-            Text("Prefer a guided plan? Switch to My Plan anytime from the title.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+            .multilineTextAlignment(.center)
+            .padding(.top, 36)
+            Spacer(minLength: 24)
+            VStack(alignment: .leading, spacing: 28) {
+                point("IconIntroRoutines", "Save your routines", "Build the workouts you already do or start from a ready-made one. Give each its days.")
+                point("IconIntroPlay", "Start in one tap", "Home shows today's routine. Tap play and log as you go.")
+                point("IconIntroShuffle", "Something different today?", "Pick exercises or get a suggestion. Save it as a routine after.")
+            }
+            .padding(.horizontal, 19)
+            Spacer(minLength: 24)
             VStack(spacing: 8) {
-                Button("Add my first routine", action: onBuild)
+                Button("Add My First Routine", action: onBuild)
                     .buttonStyle(.primary)
                     .accessibilityIdentifier("customIntroBuild")
-                Button("Got it") { dismiss() }
-                    .buttonStyle(.secondary)
-                    .accessibilityIdentifier("customIntroDone")
+                Button { dismiss() } label: {
+                    Text("Got It").font(.callout.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("customIntroDone")
             }
         }
-        .padding(24)
-        .padding(.top, 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
         .presentationDetents([.large])
-        .presentationBackground(Color(white: 0.08))
+        .presentationCornerRadius(40)
+        .presentationBackground {
+            LinearGradient(colors: [Theme.accent.opacity(0.18), .black], startPoint: .top, endPoint: .center)
+                .background(.black)
+        }
     }
 
     private func point(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(Theme.primaryGradient, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 16) {
+            Image(icon).frame(width: 38, height: 38).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline.weight(.medium))
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(text).font(.callout).foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }

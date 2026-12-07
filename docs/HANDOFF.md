@@ -311,6 +311,35 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 - Dicek di simulator dengan data: hero, snapshot, today, training chart, league. Your Records belum terlihat di
   screenshot (latihan pertama tidak membuat PR).
 
+### 11. Custom dari Figma (7 Des, RIV-78)
+
+Figma section "Custom" (node `1348:3393`) diterjemahkan ke kode; font tetap SF, ukuran dipetakan ke text style.
+
+- **Home Custom** (`CustomHome`, sekarang berisi header sendiri): header biru (hitam di bawah status bar,
+  pudar ke biru, sudut bawah 40) dengan tanggal, "Custom ▾" dan `PlanWeekStrip` yang sekarang generik
+  (`days`, `today`, `label`) dan diisi minggu routine. Lalu "Train Your Way / Your Routines" dengan
+  pill **+ Add** (menu Build my own / ready-made), kartu routine (nama, `RoutineMeta`: exercises, sets,
+  menit, tombol ▶ putih 48 pt; routine hari ini paling atas), "Something different today" gaya baru
+  (dipakai juga di My Plan). Kartu This week dan Today lama dihapus; tombol Resume di Home juga
+  (mini bar yang melanjutkan). Sengaja beda: lonceng di kanan atas tidak dibuat, tetap pill streak.
+- **Intro** (`CustomIntroSheet`): judul di tengah, ikon biru dari Figma, "Add My First Routine" + "Got It".
+- **Ready-made** (`TemplatesView` dengan programs): halaman hitam tanpa nav bar dan tab bar, tombol ✕,
+  "Find your next routine", `SegmentTabs` Templates / My routines, grup program dengan nama split dan
+  satu kalimat (`TemplatesView.summary`). Tombol "Save Routine" di Figma tidak dibuat (tidak ada yang
+  disimpan di layar ini). Library memakai daftar yang sama tanpa header ini.
+- **Routine detail** (`TemplateDetailView`): tombol ‹ bulat, judul besar, Exercises / Sets / Duration,
+  Start Routine, "Add to My Routines" (bawaan) atau "Edit Routine" (milik sendiri), kartu latihan
+  dengan foto 72 pt, otot · alat, sets × reps, rest.
+- **Editor** (`TemplateEditorView`): ✕, "New Routine"/"Edit Routine", pill Reorder (sheet `List`
+  dengan drag, muncul kalau ≥ 2 latihan), nama di capsule, `RoutineDaysPicker` (lingkaran Mon…Sun),
+  satu kartu latihan: baris foto/nama/"3 Sets • 10 reps"/⋯, tap baris membuka Sets/Reps/Rest. Save
+  Routine menempel di bawah (redup kalau belum ada latihan). ✕ dan Save sama-sama menutup; perubahan
+  sudah tersimpan saat diubah, routine baru tanpa latihan dibuang.
+- **Mini workout bar**: pill putih "Workout in progress" + waktu berjalan ("9m 55s").
+- **Tombol primary disabled** sekarang kapsul gelap dengan teks redup (Figma), di seluruh app.
+- Ikon Figma ada di `Assets.xcassets/Custom` (SVG vektor). Komponen baru di `Components.swift`:
+  `glassPill()`, `CircleIconButton`, `MetaLabel`, `RoutineMeta`.
+
 ### Model data baru di `UserSettings` (langsung di V1, app belum pernah rilis)
 
 `planStartedAt: Date?`, `homeModeRaw`, `daySwapsRaw`, `planID`. Semua punya default (aturan CloudKit).

@@ -347,11 +347,12 @@ final class RivaliftUITests: XCTestCase {
         exerciseCard(app, "Barbell Bench Press").tap()
         app.buttons["addSelectedExercisesButton"].tap()
         XCTAssertTrue(labelled(app, "Barbell Bench Press").waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["saveRoutine"].tap()
 
         let start = app.buttons["Start Push Day"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 5))
-        XCTAssertTrue(labelled(app, "Mon").exists)
+        // Monday in the week strip carries the routine.
+        XCTAssertTrue(labelled(app, ", Push Day").exists)
         start.tap()
         XCTAssertTrue(app.buttons["finishWorkoutButton"].waitForExistence(timeout: 5))
     }
