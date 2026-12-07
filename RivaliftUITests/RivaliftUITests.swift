@@ -105,9 +105,11 @@ final class RivaliftUITests: XCTestCase {
         app.buttons["planCard"].tap()
         let edit = app.buttons["editPlanButton"]
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["changePlanButton"].exists)
+        XCTAssertTrue(app.buttons["changePlanButton"].exists)
+        XCTAssertFalse(app.buttons["Monday"].exists)
         edit.tap()
-        XCTAssertTrue(app.buttons["changePlanButton"].waitForExistence(timeout: 5))
+        // Editing shows the training-day toggles.
+        XCTAssertTrue(app.buttons["Monday"].waitForExistence(timeout: 5))
     }
 
     @MainActor

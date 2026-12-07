@@ -301,7 +301,7 @@ Semua token terpusat, jadi seluruh app ikut berubah:
 - Blur hero: progressive blur di 240 pt bawah, 4 lapisan (4/8/14/20 pt) yang masing-masing muncul sedikit lebih
   bawah, jadi tidak ada tepi kasar (permintaan Herdetya; Figma memakai backdrop blur 20 pt yang terpotong). Foto
   tajam memudar di dalam pita supaya tepi bawah lapisan blur tidak memperlihatkannya.
-- Layar Plan (`PlanView`) memakai `PlanStartButton` yang sama di bawah (disembunyikan saat mode Edit).
+- Layar Plan (`PlanView`) memakai `PlanStartButton` yang sama, di dalam halaman (`pinned: false`).
 - "Train anyway" (hari istirahat atau latihan hari ini sudah selesai) membuka alert konfirmasi dulu; tombol
   `Start anyway` (identifier `confirmTrainAnyway`).
 - Sengaja beda dari Figma: ikon lonceng di header tidak dibuat (belum ada notifikasi in-app), "View All" di
@@ -339,6 +339,21 @@ Figma section "Custom" (node `1348:3393`) diterjemahkan ke kode; font tetap SF, 
 - **Tombol primary disabled** sekarang kapsul gelap dengan teks redup (Figma), di seluruh app.
 - Ikon Figma ada di `Assets.xcassets/Custom` (SVG vektor). Komponen baru di `Components.swift`:
   `glassPill()`, `CircleIconButton`, `MetaLabel`, `RoutineMeta`.
+
+### 12. Layar Your Plan dari Figma (7 Des, RIV-79)
+
+Figma node `1410:15347` (`PlanView`): halaman hitam tanpa nav bar dan tab bar, ✕ / "Your Plan" / pill Edit.
+Judul plan, Focus (`TrainingPlan.focus`, satu kata per plan) / Frequency / Plan duration, divider,
+"Plan progress" dengan bar dan "x of y workouts completed", tombol Start di dalam halaman
+(`PlanStartButton(pinned: false)`), "This week" dengan kartu per hari latihan (badge Completed / Today /
+nama hari; kartu hari ini berbingkai biru dengan "Ready for your next session"), "Plan details"
+(Training days, Plan length; saat Edit jadi pemilih hari dan stepper) dan Change Plan yang selalu tampil.
+
+- Sengaja beda: kartu **Missed** menampilkan nama hari, bukan workout, karena plan tidak pernah
+  melewati workout (yang terlewat pindah ke hari berikutnya). **Reschedule** membuka mode Edit
+  supaya hari latihan bisa digeser.
+- Header bulat di halaman penuh (Plan, ready-made, detail routine, editor) sekarang punya latar hitam
+  sendiri, karena konten yang di-scroll sempat terlihat di belakang tombol.
 
 ### Model data baru di `UserSettings` (langsung di V1, app belum pernah rilis)
 

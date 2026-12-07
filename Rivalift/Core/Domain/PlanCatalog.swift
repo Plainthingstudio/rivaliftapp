@@ -19,6 +19,17 @@ struct TrainingPlan: Identifiable, Equatable, Sendable {
         programs.last { $0.days <= daysPerWeek }?.program ?? programs[0].program
     }
 
+    /// One word for what the plan trains ("Strength"), shown on the plan screen.
+    var focus: String {
+        switch id {
+        case "get-in-shape": String(localized: "Habit")
+        case "get-lean": String(localized: "Fat loss")
+        case "build-muscle", "go-all-in": String(localized: "Muscle")
+        case "get-stronger": String(localized: "Strength")
+        default: String(localized: "Fitness")
+        }
+    }
+
     var levelName: String {
         switch level {
         case .beginner: String(localized: "Beginner")

@@ -61,6 +61,8 @@ struct TemplateDetailView: View {
             }
             .padding(.horizontal)
             .padding(.vertical, 6)
+            // Content scrolls under the bar, so it needs its own black.
+            .background(Color.black.ignoresSafeArea(edges: .top))
         }
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)

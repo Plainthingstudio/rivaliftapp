@@ -356,6 +356,8 @@ struct PlanToday: View {
 struct PlanStartButton: View {
     @Environment(AppEnvironment.self) private var env
     let plan: AppEnvironment.PlanHome
+    /// Pinned at the bottom of Home with a fade; false inside a page (the Plan screen).
+    var pinned = true
     /// The next plan workout, waiting for "Start anyway" on a rest or done day.
     @State private var confirming: WorkoutTemplate?
 
@@ -394,9 +396,9 @@ struct PlanStartButton: View {
                 Text("Rest is when your muscles recover and grow. This starts \(workout.name), the next one in your plan.")
             }
         }
-        .padding(.horizontal)
-        .padding(.top, 28)
-        .padding(.bottom, 8)
-        .background(Theme.bottomFade)
+        .padding(.horizontal, pinned ? 16 : 0)
+        .padding(.top, pinned ? 28 : 0)
+        .padding(.bottom, pinned ? 8 : 0)
+        .background(pinned ? Theme.bottomFade : nil)
     }
 }
