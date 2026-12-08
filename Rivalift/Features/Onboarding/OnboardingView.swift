@@ -114,8 +114,11 @@ struct OnboardingView: View {
 
 /// Black fading to blue at the bottom (Figma onboarding background).
 private struct OnboardingBackground: View {
+    /// The background's bottom colour: #00B8FF at 40% over black.
+    static let bottom = Color(red: 0, green: 0.4 * 184 / 255, blue: 0.4)
+
     var body: some View {
-        LinearGradient(colors: [.black, Color(red: 0, green: 184 / 255, blue: 1).opacity(0.4)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [.black, Self.bottom], startPoint: .top, endPoint: .bottom)
             .background(.black)
             .ignoresSafeArea()
     }
@@ -193,8 +196,8 @@ private struct BottomButtons: View {
     var isEnabled = true
     var secondary: (LocalizedStringKey, () -> Void)?
     var identifier = "stepContinue"
-    /// Black fade behind the buttons, for pages whose content scrolls under them on black.
-    var fades = false
+    /// What the content scrolling under the buttons fades into: the page's bottom colour.
+    var fadeTo: Color = OnboardingBackground.bottom
     let action: () -> Void
 
     var body: some View {
@@ -211,9 +214,13 @@ private struct BottomButtons: View {
             }
         }
         .padding(.horizontal)
-        .padding(.top, fades ? 28 : 16)
+        .padding(.top, 32)
         .padding(.bottom, 8)
-        .background(fades ? Theme.bottomFade : nil)
+        .background {
+            LinearGradient(stops: [.init(color: fadeTo.opacity(0), location: 0), .init(color: fadeTo, location: 0.4)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 }
 
@@ -285,7 +292,7 @@ private struct WelcomeStep: View {
         }
         .padding(.horizontal)
         .safeAreaInset(edge: .bottom) {
-            BottomButtons(title: "Get Started", identifier: "onboardingGetStarted", action: next)
+            BottomButtons(title: "Get Started", identifier: "onboardingGetStarted", fadeTo: .black, action: next)
         }
         .background {
             GeometryReader { proxy in
@@ -431,7 +438,7 @@ private struct ScheduleStep: View {
 
     var body: some View {
         QuestionPage(title: "How often do you want to train?", subtitle: "Your weekly target is used for streaks and league bonus points.",
-                     progress: progress, back: back, next: next) {
+                     progress: progress, back: back, canContinue: daysFit, next: next) {
             VStack(alignment: .leading, spacing: 32) {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Sessions per week").font(.headline.weight(.medium))
@@ -455,9 +462,19 @@ private struct ScheduleStep: View {
                         get: { env.settings.trainingWeekdays },
                         set: { env.settings.trainingWeekdays = $0; env.saveSettings() }
                     ))
+                    if !daysFit {
+                        Text("Pick ^[\(env.settings.weeklyTarget) day](inflect: true), or none and we'll spread them out. You picked \(env.settings.trainingWeekdays.count).")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.accent)
+                    }
                 }
             }
         }
+    }
+
+    /// The plan has one workout per training day, so picked days must match the sessions a week.
+    private var daysFit: Bool {
+        env.settings.trainingWeekdays.isEmpty || env.settings.trainingWeekdays.count == env.settings.weeklyTarget
     }
 }
 
@@ -596,9 +613,9 @@ private struct PlanStep: View {
                         Text("^[\(env.settings.weeklyTarget) session](inflect: true)").font(.callout).foregroundStyle(.secondary)
                     }
                     VStack(spacing: 12) {
-                        ForEach(Array(program.templates.enumerated()), id: \.element.id) { index, template in
+                        ForEach(Array(week(program).enumerated()), id: \.offset) { index, session in
                             if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
-                            workoutRow(index + 1, template)
+                            workoutRow(day: session.weekday, session.workout)
                         }
                     }
                     .padding(16)
@@ -616,7 +633,7 @@ private struct PlanStep: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            BottomButtons(title: "Start Workout", identifier: "onboardingStartWorkout", fades: true) { done(true) }
+            BottomButtons(title: "Start Workout", identifier: "onboardingStartWorkout", fadeTo: .black) { done(true) }
         }
         .background(Color.black.ignoresSafeArea())
     }
@@ -692,17 +709,29 @@ private struct PlanStep: View {
             .clipped()
     }
 
-    private func workoutRow(_ number: Int, _ template: WorkoutTemplate) -> some View {
+    /// A week of the plan: each training day and the workout the rotation puts on it.
+    private func week(_ program: TemplateRepository.Program) -> [(weekday: Int, workout: WorkoutTemplate)] {
+        guard !program.templates.isEmpty else { return [] }
+        return env.planWeekdays().sorted().enumerated().map { index, weekday in
+            (weekday, program.templates[index % program.templates.count])
+        }
+    }
+
+    /// The day, the workout, and its exercises as the user's equipment allows them.
+    private func workoutRow(day weekday: Int, _ template: WorkoutTemplate) -> some View {
         HStack(spacing: 16) {
-            Text(String(format: "%02d", number))
-                .font(.title2)
+            Text(Calendar(identifier: .iso8601).shortWeekdaySymbols[weekday % 7])
+                .font(.title3)
                 .foregroundStyle(Theme.accent)
                 .frame(width: 56, height: 56)
                 .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(template.name).font(.callout.weight(.medium)).lineLimit(1)
-                    Text(Self.muscles(template)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(template.orderedExercises.compactMap { env.planExercise(for: $0)?.name }.joined(separator: " · "))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
                 HStack(spacing: 12) {
                     MetaLabel(icon: "Icon_meta_sets", text: Text("^[\(template.totalSets) Set](inflect: true)"))
@@ -713,19 +742,6 @@ private struct PlanStep: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-    }
-
-    /// "Chest, back & shoulders": the workout's first three main muscles.
-    static func muscles(_ template: WorkoutTemplate) -> String {
-        var seen: [String] = []
-        for item in template.orderedExercises {
-            guard let name = item.exercise?.primaryMuscle.displayName.lowercased(), !seen.contains(name) else { continue }
-            seen.append(name)
-        }
-        let names = Array(seen.prefix(3))
-        guard let last = names.last else { return "" }
-        let text = names.count > 1 ? names.dropLast().joined(separator: ", ") + " & " + last : last
-        return text.prefix(1).uppercased() + text.dropFirst()
     }
 }
 
@@ -765,56 +781,91 @@ struct EquipmentChoices: View {
     @State private var atHome: Bool?
 
     /// Equipment someone may have at home, in the order shown: `UserSettings.homeEquipment` values.
-    static let homeOptions = [Equipment.dumbbell.rawValue, Equipment.barbell.rawValue, Equipment.kettlebell.rawValue,
-                              Equipment.band.rawValue, UserSettings.pullUpBar]
+    static let homeOptions = [Equipment.dumbbell.rawValue, ExerciseSwap.Gear.bench.rawValue, Equipment.barbell.rawValue,
+                              Equipment.kettlebell.rawValue, Equipment.band.rawValue, ExerciseSwap.Gear.pullUpBar.rawValue]
 
+    /// Laid out like Hevy's equipment filter: a place, then tiles for what's at home, with None
+    /// for bodyweight only.
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            BigChoice(title: String(localized: "At a gym"), subtitle: String(localized: "Barbells, dumbbells, machines and cables"), isSelected: atHome == false) {
-                atHome = false
-                env.settings.setHomeEquipment(nil)
-                env.saveSettings()
-                onPick?()
-            }
-            .accessibilityIdentifier("equipment-gym")
-            BigChoice(title: String(localized: "At home"), subtitle: String(localized: "Pick what you have"), isSelected: atHome == true) {
-                atHome = true
-                if env.settings.trainsAtGym {
-                    env.settings.setHomeEquipment([])
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 8) {
+                EquipmentTile(icon: "IconGearGym", title: String(localized: "Gym"),
+                              detail: String(localized: "Full equipment"), isSelected: atHome == false) {
+                    atHome = false
+                    env.settings.setHomeEquipment(nil)
                     env.saveSettings()
+                    onPick?()
                 }
-                onPick?()
-            }
-            .accessibilityIdentifier("equipment-home")
-            if atHome == true {
-                Text("What do you have?").font(.headline.weight(.medium)).padding(.top, 16).padding(.bottom, 4)
-                ForEach(Self.homeOptions, id: \.self) { item in
-                    let has = env.settings.homeEquipment.contains(item)
-                    BigChoice(title: Self.name(item), large: false, isSelected: has) {
-                        var owned = env.settings.homeEquipment
-                        if has { owned.remove(item) } else { owned.insert(item) }
-                        env.settings.setHomeEquipment(owned)
+                .accessibilityIdentifier("equipment-gym")
+                EquipmentTile(icon: "IconGearHome", title: String(localized: "At home"),
+                              detail: String(localized: "What you have"), isSelected: atHome == true) {
+                    atHome = true
+                    if env.settings.trainsAtGym {
+                        env.settings.setHomeEquipment([])
                         env.saveSettings()
                     }
-                    .accessibilityIdentifier("equipment-\(item)")
+                    onPick?()
                 }
-                Text("No equipment? Bodyweight exercises are always in.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                .accessibilityIdentifier("equipment-home")
+            }
+            if atHome == true {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What do you have?").font(.headline.weight(.medium))
+                        Text("Pick all that apply. Plan exercises you can't do are swapped for ones you can.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                        EquipmentTile(icon: "IconGearNone", title: String(localized: "None"), isSelected: ownsNothing) {
+                            env.settings.setHomeEquipment([])
+                            env.saveSettings()
+                        }
+                        .accessibilityIdentifier("equipment-none")
+                        ForEach(Self.homeOptions, id: \.self) { item in
+                            let has = env.settings.homeEquipment.contains(item)
+                            EquipmentTile(icon: Self.icon(item), title: Self.name(item), isSelected: has) {
+                                var owned = env.settings.homeEquipment
+                                if has { owned.remove(item) } else { owned.insert(item) }
+                                env.settings.setHomeEquipment(owned)
+                                env.saveSettings()
+                            }
+                            .accessibilityIdentifier("equipment-\(item)")
+                        }
+                    }
+                }
+                .transition(.opacity)
             }
         }
         .animation(.snappy, value: atHome)
         .onAppear { if preselect { atHome = !env.settings.trainsAtGym } }
     }
 
+    /// At home with nothing but bodyweight.
+    private var ownsNothing: Bool {
+        Self.homeOptions.allSatisfy { !env.settings.homeEquipment.contains($0) }
+    }
+
+    static func icon(_ item: String) -> String {
+        switch item {
+        case Equipment.dumbbell.rawValue: "IconGearDumbbell"
+        case Equipment.barbell.rawValue: "IconGearBarbell"
+        case Equipment.kettlebell.rawValue: "IconGearKettlebell"
+        case Equipment.band.rawValue: "IconGearBand"
+        case ExerciseSwap.Gear.pullUpBar.rawValue: "IconGearPullUpBar"
+        case ExerciseSwap.Gear.bench.rawValue: "IconGearBench"
+        default: "IconGearNone"
+        }
+    }
+
     static func name(_ item: String) -> String {
         switch item {
         case Equipment.dumbbell.rawValue: String(localized: "Dumbbells")
-        case Equipment.barbell.rawValue: String(localized: "Barbell and rack")
+        case Equipment.barbell.rawValue: String(localized: "Barbell")
         case Equipment.kettlebell.rawValue: String(localized: "Kettlebell")
-        case Equipment.band.rawValue: String(localized: "Resistance bands")
-        case UserSettings.pullUpBar: String(localized: "Pull-up bar")
+        case Equipment.band.rawValue: String(localized: "Bands")
+        case ExerciseSwap.Gear.pullUpBar.rawValue: String(localized: "Pull-up bar")
+        case ExerciseSwap.Gear.bench.rawValue: String(localized: "Incline bench")
         default: item.capitalized
         }
     }
@@ -824,6 +875,54 @@ struct EquipmentChoices: View {
         guard !settings.trainsAtGym else { return String(localized: "Gym") }
         let owned = homeOptions.filter(settings.homeEquipment.contains).map(name)
         return String(localized: "Home: \(owned.isEmpty ? String(localized: "Bodyweight") : owned.joined(separator: ", "))")
+    }
+}
+
+/// Square-ish tile with an icon and a name; black with a blue outline and check when picked.
+private struct EquipmentTile: View {
+    let icon: String
+    let title: String
+    var detail: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                // IconOven / Hugeicons line icons (MIT), template so they tint blue when picked.
+                Image(icon)
+                    .resizable()
+                    .renderingMode(.template)
+                    .scaledToFit()
+                    .frame(width: 30, height: 30)
+                    .foregroundStyle(isSelected ? Theme.accent : .white)
+                VStack(spacing: 2) {
+                    Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.white)
+                    if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                }
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: detail == nil ? 96 : 112)
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Image("IconOnbCheck")
+                        .resizable()
+                        .frame(width: 12, height: 12)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(Theme.primaryGradient))
+                        .padding(8)
+                        .accessibilityHidden(true)
+                }
+            }
+            .onboardingCard(isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(detail.map { "\(title), \($0)" } ?? title))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

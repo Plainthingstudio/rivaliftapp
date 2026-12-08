@@ -10,8 +10,8 @@ enum ExerciseSwap {
         var equipment: Equipment = .bodyweight
         /// Too hard to hand someone unasked (pistol squat); never picked by `fit`.
         var isAdvanced: Bool = false
-        /// Needs a pull-up bar or dip station (`barKeys`), which many homes don't have.
-        var needsBar: Bool = false
+        /// Home gear it can't be done without (`gear(forKey:)`), which many homes don't have.
+        var needs: Set<Gear> = []
         /// Used to prefer the same movement: "Barbell Bench Press" → "Dumbbell Bench Press".
         var name: String = ""
 
@@ -50,9 +50,9 @@ enum ExerciseSwap {
     ///   - workout: (template item ID, its exercise), in workout order.
     ///   - all: every exercise, in preference order (seed order works).
     /// - Returns: template item ID → replacement exercise ID.
-    ///   - hasBar: a pull-up bar or dip station; without one, exercises that need it are swapped too.
-    static func fit(_ workout: [(item: UUID, exercise: Option)], allowed: Set<Equipment>, hasBar: Bool = true, from all: [Option]) -> [UUID: UUID] {
-        func doable(_ option: Option) -> Bool { allowed.contains(option.equipment) && (hasBar || !option.needsBar) }
+    ///   - gear: the home gear the user has; exercises that need gear they lack are swapped too.
+    static func fit(_ workout: [(item: UUID, exercise: Option)], allowed: Set<Equipment>, gear: Set<Gear> = Set(Gear.allCases), from all: [Option]) -> [UUID: UUID] {
+        func doable(_ option: Option) -> Bool { allowed.contains(option.equipment) && option.needs.isSubset(of: gear) }
         let pool = all.filter { doable($0) && !$0.isAdvanced }
         var used = Set(workout.map(\.exercise.id))
         var result: [UUID: UUID] = [:]
@@ -65,9 +65,29 @@ enum ExerciseSwap {
         return result
     }
 
+    /// Gear on top of the equipment type that some exercises can't do without. Every gym has it.
+    enum Gear: String, CaseIterable, Sendable {
+        case pullUpBar = "pull_up_bar"
+        case bench
+    }
+
     /// Exercises that need a pull-up bar or dip station.
-    // ponytail: hand-picked keys; add an equipment detail to exercises.json if this list grows
+    // ponytail: hand-picked keys; add a gear field to exercises.json if these lists grow
     static let barKeys: Set<String> = ["pull_up", "chin_up", "chest_dip", "triceps_dip", "hanging_leg_raise", "hanging_knee_raise", "dead_hang", "inverted_row"]
+
+    /// Exercises done lying or leaning on a bench (a chair won't do).
+    static let benchKeys: Set<String> = [
+        "barbell_bench_press", "incline_barbell_bench_press", "decline_barbell_bench_press", "close_grip_bench_press",
+        "dumbbell_bench_press", "incline_dumbbell_press", "decline_dumbbell_press", "dumbbell_fly", "incline_dumbbell_fly",
+        "chest_supported_dumbbell_row", "incline_dumbbell_curl", "skull_crusher", "barbell_hip_thrust",
+    ]
+
+    static func gear(forKey key: String) -> Set<Gear> {
+        var needs: Set<Gear> = []
+        if barKeys.contains(key) { needs.insert(.pullUpBar) }
+        if benchKeys.contains(key) { needs.insert(.bench) }
+        return needs
+    }
 
     /// "Just today" swaps: template exercise ID → exercise ID, valid on one local day.
     /// Stored as "2026-11-23|teID:exID,teID:exID".

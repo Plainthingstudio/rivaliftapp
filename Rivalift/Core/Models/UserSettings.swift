@@ -84,7 +84,7 @@ final class UserSettings {
     /// True at a gym; false at home, where only `availableEquipment` counts.
     var trainsAtGym: Bool { equipmentRaw.isEmpty }
 
-    /// What the user picked at home: `Equipment` raw values and `pullUpBar`.
+    /// What the user picked at home: `Equipment` and `ExerciseSwap.Gear` raw values.
     var homeEquipment: Set<String> { Set(equipmentRaw.split(separator: ",").map(String.init)) }
 
     /// Everything at a gym; at home bodyweight plus what the user has.
@@ -93,12 +93,12 @@ final class UserSettings {
         return Set(homeEquipment.compactMap(Equipment.init(rawValue:))).union([.bodyweight])
     }
 
-    /// Pull-ups and dips need a bar; every gym has one.
-    var hasPullUpBar: Bool { trainsAtGym || homeEquipment.contains(Self.pullUpBar) }
+    /// Bars and benches: all of them at a gym, what the user picked at home.
+    var availableGear: Set<ExerciseSwap.Gear> {
+        trainsAtGym ? Set(ExerciseSwap.Gear.allCases) : Set(homeEquipment.compactMap(ExerciseSwap.Gear.init(rawValue:)))
+    }
 
-    static let pullUpBar = "pull_up_bar"
-
-    /// Nil: a gym. A set: home with these (`Equipment` raw values, `pullUpBar`); bodyweight is always in.
+    /// Nil: a gym. A set: home with these (`Equipment` and `Gear` raw values); bodyweight is always in.
     func setHomeEquipment(_ items: Set<String>?) {
         equipmentRaw = items.map { $0.union([Equipment.bodyweight.rawValue]).sorted().joined(separator: ",") } ?? ""
     }

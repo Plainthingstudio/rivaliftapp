@@ -540,7 +540,7 @@ extension AppEnvironment {
         var map: [UUID: UUID] = [:]
         for template in templates.programs().first(where: { $0.name == settings.planProgram })?.templates ?? [] {
             let workout = template.orderedExercises.compactMap { item in item.exercise.map { (item: item.id, exercise: Self.swapOption($0)) } }
-            map.merge(ExerciseSwap.fit(workout, allowed: settings.availableEquipment, hasBar: settings.hasPullUpBar, from: options)) { first, _ in first }
+            map.merge(ExerciseSwap.fit(workout, allowed: settings.availableEquipment, gear: settings.availableGear, from: options)) { first, _ in first }
         }
         fitCache = (key, map)
         return map
@@ -549,7 +549,7 @@ extension AppEnvironment {
     static func swapOption(_ e: Exercise) -> ExerciseSwap.Option {
         .init(id: e.id, primary: e.primaryMuscle, secondary: e.secondaryMuscles, isCompound: e.isCompound,
               equipment: e.equipment, isAdvanced: QuickWorkout.advancedKeys.contains(e.key),
-              needsBar: ExerciseSwap.barKeys.contains(e.key), name: e.name)
+              needs: ExerciseSwap.gear(forKey: e.key), name: e.name)
     }
 
     /// What a plan row does today: the swap if there is one, else the plan's exercise.
@@ -563,7 +563,7 @@ extension AppEnvironment {
         let inWorkout = Set((item.template?.orderedExercises ?? []).compactMap { planExercise(for: $0)?.id })
         // Only what the user's equipment allows.
         let all = exercises.activeExercises().filter {
-            settings.availableEquipment.contains($0.equipment) && (settings.hasPullUpBar || !ExerciseSwap.barKeys.contains($0.key))
+            settings.availableEquipment.contains($0.equipment) && ExerciseSwap.gear(forKey: $0.key).isSubset(of: settings.availableGear)
         }
         let ids = ExerciseSwap.candidates(for: Self.swapOption(current), from: all.map(Self.swapOption), excluding: inWorkout)
         return ids.compactMap { id in all.first { $0.id == id } }

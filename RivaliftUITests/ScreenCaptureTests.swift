@@ -77,12 +77,14 @@ final class ScreenCaptureTests: XCTestCase {
         tap(button("stepContinue"))
         _ = button("equipment-gym").waitForExistence(timeout: 5)
         if capture {
+            // The capture walk trains at home with dumbbells, so Plan Ready shows fitted exercises.
             shot("equipment")
             tap(button("equipment-home"))
             tap(button("equipment-dumbbell"))
             shot("equipment-home")
+        } else {
+            tap(button("equipment-gym"))
         }
-        tap(button("equipment-gym"))
         tap(button("stepContinue"))
         tap(button("unit-kg"))
         if capture { shot("units") }

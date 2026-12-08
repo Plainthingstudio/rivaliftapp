@@ -75,8 +75,10 @@ final class RivaliftUITests: XCTestCase {
         app.buttons["stepContinue"].tap()
         tapWhenReady(app.buttons["target-3"])
         if trainToday {
+            // Three days to match the target, today first.
             let calendar = Calendar.current
-            app.buttons[calendar.weekdaySymbols[calendar.component(.weekday, from: Date()) - 1]].tap()
+            let today = calendar.component(.weekday, from: Date()) - 1
+            for offset in [0, 2, 4] { app.buttons[calendar.weekdaySymbols[(today + offset) % 7]].tap() }
         }
         app.buttons["stepContinue"].tap()
         XCTAssertTrue(app.staticTexts["Set your streak goal"].waitForExistence(timeout: 5))
@@ -92,9 +94,9 @@ final class RivaliftUITests: XCTestCase {
 
     @MainActor
     func testHomeDumbbellsSwapBarbellLiftsInThePlan() throws {
-        let app = launchAndOnboard(trainToday: true, homeEquipment: ["dumbbell"])
+        let app = launchAndOnboard(trainToday: true, homeEquipment: ["dumbbell", "bench"])
 
-        // 5×5 Workout A is barbell lifts; at home with dumbbells it shows dumbbell versions.
+        // 5×5 Workout A is barbell lifts; at home with dumbbells and a bench it shows dumbbell versions.
         XCTAssertTrue(labelled(app, "Dumbbell Bench Press").waitForExistence(timeout: 5))
         XCTAssertFalse(labelled(app, "Barbell Bench Press").exists)
     }

@@ -80,18 +80,18 @@ struct ExerciseSwapTests {
         #expect(map == [item: flat.id])
     }
 
-    @Test func withoutABarDipsAndPullUpsAreSwappedAndNeverPicked() {
+    @Test func withoutTheGearDipsAndPullUpsAreSwappedAndNeverPicked() {
         let bench = ExerciseSwap.Option(id: UUID(), primary: .chest, secondary: [.triceps, .shoulders], isCompound: true, equipment: .barbell, name: "Barbell Bench Press")
-        let dip = ExerciseSwap.Option(id: UUID(), primary: .chest, secondary: [.triceps, .shoulders], isCompound: true, equipment: .bodyweight, needsBar: true, name: "Chest Dip")
+        let dip = ExerciseSwap.Option(id: UUID(), primary: .chest, secondary: [.triceps, .shoulders], isCompound: true, equipment: .bodyweight, needs: [.pullUpBar], name: "Chest Dip")
         let pushUp = ExerciseSwap.Option(id: UUID(), primary: .chest, secondary: [.triceps, .shoulders], isCompound: true, equipment: .bodyweight, name: "Push-Up")
-        let pullUp = ExerciseSwap.Option(id: UUID(), primary: .back, secondary: [.biceps], isCompound: true, equipment: .bodyweight, needsBar: true, name: "Pull-Up")
+        let pullUp = ExerciseSwap.Option(id: UUID(), primary: .back, secondary: [.biceps], isCompound: true, equipment: .bodyweight, needs: [.pullUpBar], name: "Pull-Up")
         let row = ExerciseSwap.Option(id: UUID(), primary: .back, secondary: [.biceps], isCompound: true, equipment: .dumbbell, name: "Dumbbell Row")
         let a = UUID(), b = UUID()
         let all = [bench, dip, pullUp, pushUp, row]
         let workout = [(item: a, exercise: bench), (item: b, exercise: pullUp)]
-        #expect(ExerciseSwap.fit(workout, allowed: [.dumbbell, .bodyweight], hasBar: false, from: all) == [a: pushUp.id, b: row.id])
+        #expect(ExerciseSwap.fit(workout, allowed: [.dumbbell, .bodyweight], gear: [], from: all) == [a: pushUp.id, b: row.id])
         // With a bar the pull-up stays; the bench press still goes to the plainer push-up.
-        #expect(ExerciseSwap.fit(workout, allowed: [.dumbbell, .bodyweight], hasBar: true, from: all) == [a: pushUp.id])
+        #expect(ExerciseSwap.fit(workout, allowed: [.dumbbell, .bodyweight], gear: [.pullUpBar], from: all) == [a: pushUp.id])
     }
 
     @Test func plainerVariantWinsATie() {
@@ -100,5 +100,14 @@ struct ExerciseSwapTests {
         let goblet = ExerciseSwap.Option(id: UUID(), primary: .quads, secondary: [.glutes], isCompound: true, equipment: .dumbbell, name: "Goblet Squat")
         let item = UUID()
         #expect(ExerciseSwap.fit([(item: item, exercise: squat)], allowed: [.dumbbell], from: [squat, split, goblet]) == [item: goblet.id])
+    }
+
+    @Test func withoutABenchPressesGoToTheFloor() {
+        let dbBench = ExerciseSwap.Option(id: UUID(), primary: .chest, secondary: [.triceps, .shoulders], isCompound: true, equipment: .dumbbell, needs: [.bench], name: "Dumbbell Bench Press")
+        let pushUp = ExerciseSwap.Option(id: UUID(), primary: .chest, secondary: [.triceps, .shoulders], isCompound: true, equipment: .bodyweight, name: "Push-Up")
+        let item = UUID()
+        let workout = [(item: item, exercise: dbBench)]
+        #expect(ExerciseSwap.fit(workout, allowed: [.dumbbell, .bodyweight], gear: [], from: [dbBench, pushUp]) == [item: pushUp.id])
+        #expect(ExerciseSwap.fit(workout, allowed: [.dumbbell, .bodyweight], gear: [.bench], from: [dbBench, pushUp]).isEmpty)
     }
 }

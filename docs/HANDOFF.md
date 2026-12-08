@@ -394,7 +394,21 @@ Figma section "Onboarding" (node `1348:4439`) di `OnboardingView.swift`; langkah
 - **Goal**: kartu dengan foto di kanan (`OnboardingGoal_*`, sudah di-crop ke jendela 226 × 132 pt
   supaya bingkai aksesibilitas tidak membesar), berwarna saat dipilih, abu-abu saat tidak. Judul dan
   kalimat goal mengikuti Figma ("Get Stronger", "Lift heavier weights in key lifts…").
-- **Equipment** (tidak ada di Figma): gaya kartu yang sama. **Frequency**: lingkaran 2/3/4/5+ dan
+- **Equipment** (tidak ada di Figma, mengikuti filter Equipment di Explore Hevy, referensi Mobbin
+  https://mobbin.com/screens/e2176d05-3e1e-4e61-9cf9-09c1e56fcc9a): dua tile Gym / At home, lalu grid
+  3 kolom None / Dumbbells / Incline bench / Barbell / Kettlebell / Bands / Pull-up bar (`EquipmentTile`).
+  Ikon garis `IconGear*` dari Iconify: IconOven (MIT) dan Hugeicons `expander` untuk bands (MIT),
+  template sehingga biru saat dipilih. Daftar alat muncul dengan fade (bukan geser dari atas).
+  None = bodyweight saja. Dipakai juga di Settings › Equipment.
+- Tombol bawah onboarding punya gradien ke warna bawah halaman (`BottomButtons.fadeTo`), jadi konten
+  yang di-scroll tidak terlihat tembus.
+- **Gear** (`ExerciseSwap.Gear`: pull-up bar, bench; `barKeys`, `benchKeys`, `UserSettings.availableGear`):
+  latihan yang butuh bench (bench press, incline/decline press, fly, chest-supported row, incline curl,
+  skull crusher, hip thrust) atau bar hanya dipakai kalau user punya; kalau tidak, ikut diganti.
+- **Frequency**: kalau user memilih hari, jumlahnya harus sama dengan sesi per minggu (Continue mati
+  dengan pesan "Pick 3 days…"); kosong = disebar otomatis (`PlanWeek.defaultWeekdays`).
+- **Plan Ready** menampilkan satu baris per hari latihan (Mon, Wed, Fri…), workout dari rotasi plan, dan
+  nama latihannya setelah disesuaikan alat (`planExercise`), bukan daftar template. **Frequency**: lingkaran 2/3/4/5+ dan
   `RoutineDaysPicker`. **Streak**: api, "4 weeks / Your streak target", kartu 2/4/8/12 minggu,
   Commit to My Goal / Maybe Later.
 - **Plan**: "Creating your training plan…" dengan spinner (1,8 detik), lalu **Plan Ready**: hero biru
