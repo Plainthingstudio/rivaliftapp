@@ -98,7 +98,7 @@ Setiap persyaratan punya ID agar mudah dirujuk saat memberi tugas ke Claude Code
 | AUTH-02 | Login dengan Google | P1 |
 | AUTH-03 | Mode tanpa akun: user bisa langsung mencatat latihan; login baru diminta saat membuat atau bergabung ke grup | P0 |
 | AUTH-04 | Profil: nama tampilan (wajib), avatar (foto atau inisial berwarna), satuan kg/lb, target sesi per minggu (1–7, default 3) | P0 |
-| AUTH-05 | Onboarding 6 langkah (nama, tujuan, level, satuan, target mingguan dan hari latihan, komitmen streak) lalu rekomendasi plan dari jawaban tersebut (tujuan → plan, lihat PLAN-02) | P0 |
+| AUTH-05 | Onboarding 7 langkah (nama, tujuan, level, tempat latihan dan alat, satuan, target mingguan dan hari latihan, komitmen streak) lalu rekomendasi plan dari jawaban tersebut (tujuan → plan, lihat PLAN-02). Di rumah, latihan plan yang butuh alat yang tidak dimiliki diganti latihan untuk otot yang sama dengan alat yang ada; alat bisa diubah di Settings | P0 |
 | AUTH-06 | Data lokal yang dibuat sebelum login tetap tersimpan dan terhubung ke akun setelah login | P0 |
 
 **Acceptance criteria:**
@@ -329,7 +329,7 @@ App memakai tab bar dengan 4 tab; sesi latihan aktif tampil sebagai layar penuh 
 ```mermaid
 flowchart TD
     A[Launch] --> B{Onboarding selesai?}
-    B -- Belum --> C[Onboarding 6 langkah]
+    B -- Belum --> C[Onboarding 7 langkah]
     C --> D[Tab bar]
     B -- Sudah --> D
     D --> E[Home]
@@ -350,7 +350,7 @@ Diagram menunjukkan alur utama; layar pendukung tercantum di tabel berikut.
 
 | Layar | Isi utama | Persyaratan terkait |
 | --- | --- | --- |
-| Onboarding | Nama, tujuan, level, satuan, target dan hari latihan, komitmen streak, rekomendasi program | AUTH-04, AUTH-05 |
+| Onboarding | Nama, tujuan, level, tempat latihan dan alat, satuan, target dan hari latihan, komitmen streak, rekomendasi program | AUTH-04, AUTH-05 |
 | Home | Menu mode (My Plan, Custom), ikon streak; My Plan: kartu plan, strip minggu, latihan hari ini dengan tukar latihan, Something different today, tombol mulai; Custom: minggu ini per routine, kartu TODAY, Your routines (▶, ＋), Something different today; lalu kartu liga, personal best minggu ini, metrik latihan | PLAN-03, PLAN-05, PLAN-06, PROG-06, LOG-01 |
 | Plan | Preview plan (latihan per hari, hari latihan, panjang plan, tombol mulai latihan hari ini) dan mode Edit dengan Change plan | PLAN-07, PLAN-02 |
 | Swap Exercise | Sheet alternatif latihan, "Just today" atau "Always in my plan" | PLAN-06 |

@@ -46,6 +46,8 @@ final class UserSettings {
     var homeModeRaw: String = HomeMode.plan.rawValue
     /// Training days for one week only, when a plan starts mid-week: "weekStartKey|2,4,5,7".
     var weekOverrideRaw: String = ""
+    /// Equipment at home, `Equipment` raw values comma separated; empty means a gym (everything).
+    var equipmentRaw: String = ""
     /// Plan exercises swapped "just today" (`ExerciseSwap.DaySwaps`).
     var daySwapsRaw: String = ""
     /// Weekly streak the user committed to during onboarding (0 = none).
@@ -77,6 +79,28 @@ final class UserSettings {
     var experience: ExperienceLevel {
         get { ExperienceLevel(rawValue: experienceRaw) ?? .beginner }
         set { experienceRaw = newValue.rawValue }
+    }
+
+    /// True at a gym; false at home, where only `availableEquipment` counts.
+    var trainsAtGym: Bool { equipmentRaw.isEmpty }
+
+    /// What the user picked at home: `Equipment` raw values and `pullUpBar`.
+    var homeEquipment: Set<String> { Set(equipmentRaw.split(separator: ",").map(String.init)) }
+
+    /// Everything at a gym; at home bodyweight plus what the user has.
+    var availableEquipment: Set<Equipment> {
+        guard !trainsAtGym else { return Set(Equipment.allCases) }
+        return Set(homeEquipment.compactMap(Equipment.init(rawValue:))).union([.bodyweight])
+    }
+
+    /// Pull-ups and dips need a bar; every gym has one.
+    var hasPullUpBar: Bool { trainsAtGym || homeEquipment.contains(Self.pullUpBar) }
+
+    static let pullUpBar = "pull_up_bar"
+
+    /// Nil: a gym. A set: home with these (`Equipment` raw values, `pullUpBar`); bodyweight is always in.
+    func setHomeEquipment(_ items: Set<String>?) {
+        equipmentRaw = items.map { $0.union([Equipment.bodyweight.rawValue]).sorted().joined(separator: ",") } ?? ""
     }
 
     /// ISO weekdays (1 = Monday) the user plans to train.

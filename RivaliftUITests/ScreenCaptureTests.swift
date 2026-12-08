@@ -72,6 +72,14 @@ final class ScreenCaptureTests: XCTestCase {
         _ = button("level-beginner").waitForExistence(timeout: 5)
         if capture { shot("level") }
         tap(button("level-beginner"))
+        _ = button("equipment-gym").waitForExistence(timeout: 5)
+        if capture {
+            shot("equipment")
+            tap(button("equipment-home"))
+            tap(button("equipment-dumbbell"))
+            shot("equipment-home")
+        }
+        tap(button("equipment-gym"))
         _ = button("unit-kg").waitForExistence(timeout: 5)
         if capture { shot("units") }
         tap(button("unit-kg"))

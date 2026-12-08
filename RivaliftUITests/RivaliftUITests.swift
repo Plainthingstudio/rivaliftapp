@@ -45,7 +45,8 @@ final class RivaliftUITests: XCTestCase {
 
     /// - Parameter trainToday: picks today as the only training day, so the plan has a workout
     ///   today whatever day the tests run (Home shows a rest day otherwise).
-    private func launchAndOnboard(trainToday: Bool = false) -> XCUIApplication {
+    /// - Parameter homeEquipment: nil trains at a gym; otherwise at home with these (`Equipment` raw values).
+    private func launchAndOnboard(trainToday: Bool = false, homeEquipment: [String]? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing"]
         app.launch()
@@ -60,6 +61,13 @@ final class RivaliftUITests: XCTestCase {
         XCTAssertTrue(goal.waitForExistence(timeout: 5))
         goal.tap()
         app.buttons["level-beginner"].tap()
+        if let homeEquipment {
+            app.buttons["equipment-home"].tap()
+            for equipment in homeEquipment { app.buttons["equipment-\(equipment)"].tap() }
+            app.buttons["equipmentContinue"].tap()
+        } else {
+            app.buttons["equipment-gym"].tap()
+        }
         app.buttons["unit-kg"].tap()
         app.buttons["target-3"].tap()
         if trainToday {
@@ -71,6 +79,15 @@ final class RivaliftUITests: XCTestCase {
         XCTAssertTrue(app.buttons["onboardingFinish"].waitForExistence(timeout: 5))
         app.buttons["onboardingFinish"].tap()
         return app
+    }
+
+    @MainActor
+    func testHomeDumbbellsSwapBarbellLiftsInThePlan() throws {
+        let app = launchAndOnboard(trainToday: true, homeEquipment: ["dumbbell"])
+
+        // 5×5 Workout A is barbell lifts; at home with dumbbells it shows dumbbell versions.
+        XCTAssertTrue(labelled(app, "Dumbbell Bench Press").waitForExistence(timeout: 5))
+        XCTAssertFalse(labelled(app, "Barbell Bench Press").exists)
     }
 
     @MainActor
@@ -340,7 +357,9 @@ final class RivaliftUITests: XCTestCase {
         let name = app.textFields["routineName"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.typeText("Push Day\n")
-        app.buttons["Monday"].tap()
+        // Today, so the week strip names the routine whatever day the test runs.
+        let calendar = Calendar.current
+        app.buttons[calendar.weekdaySymbols[calendar.component(.weekday, from: Date()) - 1]].tap()
         app.buttons["addRoutineExercises"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -353,7 +372,7 @@ final class RivaliftUITests: XCTestCase {
 
         let start = app.buttons["Start Push Day"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 5))
-        // Monday in the week strip carries the routine.
+        // Today in the week strip carries the routine.
         XCTAssertTrue(labelled(app, ", Push Day").exists)
         start.tap()
         XCTAssertTrue(app.buttons["finishWorkoutButton"].waitForExistence(timeout: 5))

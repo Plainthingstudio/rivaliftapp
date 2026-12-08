@@ -94,7 +94,7 @@ supabase/         migrations/, functions/ (M4+)
 - [x] M0 Foundation: project, models, seed data, design system, tab bar
 - [x] M1 Logging: LOG-01…LOG-14, exercise picker, rest timer
 - [x] M2 History/records/progress: PROG-01…06, PRG-01…04, LIB-04…06
-- [~] M3 Onboarding/settings: AUTH-04 (name + initials avatar), AUTH-05 (6 steps + program
+- [~] M3 Onboarding/settings: AUTH-04 (name + initials avatar), AUTH-05 (7 steps incl. equipment + program
       recommendation via `PlanRecommender`), Home metrics, SET-01…04,
       photo avatar and workout reminders (NOT-02, `ReminderPlanner`) done; TestFlight build to do.
       Beginner rework (branch `claude/minimal-design-system`, see `docs/HANDOFF.md`): My Plan

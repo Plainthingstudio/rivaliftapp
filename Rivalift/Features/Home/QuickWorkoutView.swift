@@ -6,6 +6,7 @@ struct QuickWorkoutView: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
     @State private var kit: QuickWorkout.Kit = .gym
+    @State private var didSetKit = false
     @State private var minutes = 30
     @State private var focus: QuickWorkout.Focus = .fullBody
     @State private var shuffle = 0
@@ -23,6 +24,13 @@ struct QuickWorkoutView: View {
                 list(workout)
             }
             .padding()
+        }
+        .onAppear {
+            // Starts from the equipment the user said they have; they can still pick another.
+            guard !didSetKit else { return }
+            didSetKit = true
+            let owned = env.settings.availableEquipment
+            kit = env.settings.trainsAtGym ? .gym : owned.contains(.dumbbell) ? .dumbbells : owned.contains(.band) ? .bands : .none
         }
         .safeAreaInset(edge: .bottom) {
             Button {

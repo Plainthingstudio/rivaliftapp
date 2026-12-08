@@ -144,7 +144,7 @@ struct PlanView: View {
                             Spacer(minLength: 0)
                             badge(day)
                         }
-                        Text(workout.orderedExercises.compactMap(\.exercise?.name).prefix(3).joined(separator: " · "))
+                        Text(workout.orderedExercises.compactMap { env.planExercise(for: $0)?.name }.prefix(3).joined(separator: " · "))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

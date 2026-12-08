@@ -355,6 +355,31 @@ nama hari; kartu hari ini berbingkai biru dengan "Ready for your next session"),
 - Header bulat di halaman penuh (Plan, ready-made, detail routine, editor) sekarang punya latar hitam
   sendiri, karena konten yang di-scroll sempat terlihat di belakang tombol.
 
+### 13. Alat latihan di onboarding (8 Des, RIV-80)
+
+- Langkah baru setelah level: **"Where do you train?"** (`EquipmentChoices` di `OnboardingView.swift`).
+  *At a gym* = semua alat, langsung lanjut. *At home* = pilih Dumbbells / Barbell and rack /
+  Kettlebell / Resistance bands / Pull-up bar (bodyweight selalu ada), lalu Continue. Onboarding jadi 7 pertanyaan,
+  langkah plan = 8. Checklist "Building your plan" menampilkan baris Equipment.
+- Disimpan di `UserSettings.equipmentRaw` (kosong = gym; `homeEquipment`, `availableEquipment`,
+  `hasPullUpBar`, `setHomeEquipment`).
+  Bisa diubah di Settings › Training › Equipment.
+- **Plan tetap sama, latihannya disesuaikan**: `ExerciseSwap.fit` (Domain, dites) mengganti latihan plan
+  yang butuh alat yang tidak ada (atau bar, `ExerciseSwap.barKeys`, kalau tidak punya pull-up bar)
+  dengan latihan otot utama yang sama, tanpa duplikat dalam satu workout dan tanpa gerakan sulit
+  (`QuickWorkout.advancedKeys`); kalau tidak ada, latihan yang melatih otot itu sebagai otot bantu;
+  kalau tetap tidak ada, dibiarkan. `candidates` sekarang juga menilai kata gerakan di nama
+  ("Bench Press"), tetap berbeban untuk latihan berbeban, dan variasi yang lebih sederhana menang
+  saat seri (Goblet Squat, bukan Bulgarian Split Squat). Daftar latihan diambil urut abjad, jadi
+  tanpa ini Chest Dip sempat menggantikan Bench Press.
+  `AppEnvironment.equipmentSwaps()` (di-cache per plan + alat + dataVersion) digabung ke
+  `todaySwaps()`, jadi Home, layar Plan, detail workout, Start dan sheet ⇄ (kandidat juga difilter
+  alat) ikut. Routine buatan user tidak diubah. Contoh: 5×5 di rumah dengan dumbbell →
+  Goblet Squat / Dumbbell Bench Press / Dumbbell Row.
+- Quick Workout memulai dari alat user (gym / dumbbells / bands / none).
+- Batas: tanpa alat sama sekali beberapa latihan tarik, biceps dan calf tidak punya pengganti dan
+  tetap (mis. Lat Pulldown, Hammer Curl); "Add to My Routines" dari plan menyalin latihan asli.
+
 ### Model data baru di `UserSettings` (langsung di V1, app belum pernah rilis)
 
 `planStartedAt: Date?`, `homeModeRaw`, `daySwapsRaw`, `planID`. Semua punya default (aturan CloudKit).

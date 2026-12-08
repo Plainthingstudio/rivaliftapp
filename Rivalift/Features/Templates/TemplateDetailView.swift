@@ -21,7 +21,7 @@ struct TemplateDetailView: View {
                     }
                     Rectangle().fill(Theme.border).frame(height: 0.5)
                     VStack(spacing: 8) {
-                        Button("Start Routine") { env.workout.requestStart(.template(template.id)) }
+                        Button("Start Routine") { env.workout.requestStart(.template(template.id, swaps: env.todaySwaps())) }
                             .buttonStyle(.primary)
                             .accessibilityIdentifier("startTemplateButton")
                         // Your own routines edit in place; a ready-made one is copied first.
@@ -40,7 +40,8 @@ struct TemplateDetailView: View {
                     Text("Exercises").font(.headline.weight(.medium))
                     VStack(spacing: 8) {
                         ForEach(template.orderedExercises) { item in
-                            if let exercise = item.exercise {
+                            // A plan workout shows what the user's equipment allows.
+                            if let exercise = env.planExercise(for: item) {
                                 NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(item, exercise: exercise) }
                                     .buttonStyle(.plain)
                                     .accessibilityHint("Shows how to do this exercise")

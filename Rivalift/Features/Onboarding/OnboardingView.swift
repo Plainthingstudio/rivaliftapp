@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// AUTH-04 / AUTH-05 / appendix A.1: welcome, name, goal, level, unit, weekly target and
-/// days, streak commitment, then a recommended program. Each choice is saved immediately
+/// AUTH-04 / AUTH-05 / appendix A.1: welcome, name, goal, level, equipment, unit, weekly target
+/// and days, streak commitment, then a recommended program. Each choice is saved immediately
 /// so closing the app mid-onboarding keeps it. No height, weight or birth date (A.1).
 struct OnboardingView: View {
     @Environment(AppEnvironment.self) private var env
 
-    /// Question steps show "n/6"; step 7 is the plan.
-    private static let questionCount = 6
-    private static let planStep = 7
+    /// Question steps show "n/7"; step 8 is the plan.
+    private static let questionCount = 7
+    private static let planStep = 8
 
     private var step: Int { env.settings.onboardingStep }
 
@@ -57,9 +57,10 @@ struct OnboardingView: View {
                 case 1: NameStep { setStep(2) }
                 case 2: goalStep
                 case 3: levelStep
-                case 4: unitStep
-                case 5: ScheduleStep { setStep(6) }
-                case 6: CommitStep { setStep(Self.planStep) }
+                case 4: equipmentStep
+                case 5: unitStep
+                case 6: ScheduleStep { setStep(7) }
+                case 7: CommitStep { setStep(Self.planStep) }
                 default: PlanStep { finish() }
                 }
             }
@@ -142,18 +143,25 @@ struct OnboardingView: View {
         }
     }
 
+    private var equipmentStep: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            StepTitle(title: "Where do you train?", subtitle: "We'll build your plan around the equipment you have.")
+            EquipmentChoices(preselect: step > 4) { setStep(5) }
+        }
+    }
+
     private var unitStep: some View {
         VStack(alignment: .leading, spacing: 8) {
             StepTitle(title: "Which unit do you lift in?", subtitle: "You can change this anytime in Settings.")
             ForEach(WeightUnit.allCases) { unit in
                 BigChoice(title: unit == .kg ? "Kilograms (kg)" : "Pounds (lb)", isSelected: env.settings.unit == unit) {
                     env.settings.unit = unit
-                    setStep(5)
+                    setStep(6)
                 }
                 .accessibilityIdentifier("unit-\(unit.rawValue)")
             }
             Spacer()
-            Button("Skip") { setStep(5) }
+            Button("Skip") { setStep(6) }
                 .buttonStyle(.secondary)
         }
     }
@@ -348,6 +356,7 @@ private struct PlanStep: View {
         return [
             String(localized: "Goal: \(s.goal.title)"),
             String(localized: "Level: \(s.experience.title)"),
+            String(localized: "Equipment: \(EquipmentChoices.summary(s))"),
             String(localized: "\(s.weeklyTarget) sessions a week"),
             String(localized: "Picking your program"),
         ]
@@ -467,6 +476,87 @@ extension ExperienceLevel {
         case .intermediate: String(localized: "Train regularly and know the main lifts")
         case .advanced: String(localized: "Years of structured training")
         }
+    }
+}
+
+/// Gym, or home with the equipment the user has (onboarding and Settings). Choices save at once;
+/// plan exercises that need missing equipment are swapped for ones that fit (`equipmentSwaps`).
+struct EquipmentChoices: View {
+    @Environment(AppEnvironment.self) private var env
+    /// Show the saved choice as picked (Settings, or coming back in onboarding).
+    var preselect = true
+    /// Onboarding: called after Gym, or Continue at home. Nil in Settings.
+    var next: (() -> Void)?
+
+    @State private var atHome: Bool?
+
+    /// Equipment someone may have at home, in the order shown: `UserSettings.homeEquipment` values.
+    static let homeOptions = [Equipment.dumbbell.rawValue, Equipment.barbell.rawValue, Equipment.kettlebell.rawValue,
+                              Equipment.band.rawValue, UserSettings.pullUpBar]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            BigChoice(title: String(localized: "At a gym"), subtitle: String(localized: "Barbells, dumbbells, machines and cables"), isSelected: atHome == false) {
+                atHome = false
+                env.settings.setHomeEquipment(nil)
+                env.saveSettings()
+                next?()
+            }
+            .accessibilityIdentifier("equipment-gym")
+            BigChoice(title: String(localized: "At home"), subtitle: String(localized: "Pick what you have"), isSelected: atHome == true) {
+                atHome = true
+                if env.settings.trainsAtGym {
+                    env.settings.setHomeEquipment([])
+                    env.saveSettings()
+                }
+            }
+            .accessibilityIdentifier("equipment-home")
+            if atHome == true {
+                Text("What do you have?").font(.callout.weight(.medium)).padding(.top, 16)
+                ForEach(Self.homeOptions, id: \.self) { item in
+                    let has = env.settings.homeEquipment.contains(item)
+                    BigChoice(title: Self.name(item), isSelected: has) {
+                        var owned = env.settings.homeEquipment
+                        if has { owned.remove(item) } else { owned.insert(item) }
+                        env.settings.setHomeEquipment(owned)
+                        env.saveSettings()
+                    }
+                    .accessibilityIdentifier("equipment-\(item)")
+                }
+                Text("No equipment? Bodyweight exercises are always in.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+            }
+            if next != nil {
+                Spacer()
+                if atHome == true {
+                    Button("Continue") { next?() }
+                        .buttonStyle(.primary)
+                        .accessibilityIdentifier("equipmentContinue")
+                }
+            }
+        }
+        .animation(.snappy, value: atHome)
+        .onAppear { if preselect { atHome = !env.settings.trainsAtGym } }
+    }
+
+    static func name(_ item: String) -> String {
+        switch item {
+        case Equipment.dumbbell.rawValue: String(localized: "Dumbbells")
+        case Equipment.barbell.rawValue: String(localized: "Barbell and rack")
+        case Equipment.kettlebell.rawValue: String(localized: "Kettlebell")
+        case Equipment.band.rawValue: String(localized: "Resistance bands")
+        case UserSettings.pullUpBar: String(localized: "Pull-up bar")
+        default: item.capitalized
+        }
+    }
+
+    /// "Gym", "Home: Dumbbells, Kettlebell", "Home: Bodyweight".
+    static func summary(_ settings: UserSettings) -> String {
+        guard !settings.trainsAtGym else { return String(localized: "Gym") }
+        let owned = homeOptions.filter(settings.homeEquipment.contains).map(name)
+        return String(localized: "Home: \(owned.isEmpty ? String(localized: "Bodyweight") : owned.joined(separator: ", "))")
     }
 }
 

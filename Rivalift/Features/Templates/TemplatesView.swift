@@ -205,6 +205,7 @@ struct TemplateCard: View {
 
 /// Name, first exercises, then exercises, sets and minutes (Figma ready-made routine card).
 struct TemplateRowCard: View {
+    @Environment(AppEnvironment.self) private var env
     let template: WorkoutTemplate
 
     var body: some View {
@@ -212,7 +213,7 @@ struct TemplateRowCard: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(template.name).font(.callout.weight(.medium)).lineLimit(1)
-                    Text(template.orderedExercises.compactMap(\.exercise?.name).prefix(3).joined(separator: " · "))
+                    Text(template.orderedExercises.compactMap { env.planExercise(for: $0)?.name }.prefix(3).joined(separator: " · "))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

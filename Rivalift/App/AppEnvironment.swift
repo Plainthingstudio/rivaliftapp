@@ -27,6 +27,8 @@ final class AppEnvironment {
     var selectedTab: AppTab = .home
     /// Bumped after any data change so list screens can reload.
     private(set) var dataVersion = 0
+    /// `equipmentSwaps()` for one plan, equipment and data version; rows ask for it many times a render.
+    @ObservationIgnored private var fitCache: (key: String, map: [UUID: UUID])?
     var seedError: String?
 
     init(inMemory: Bool = false) {
@@ -520,9 +522,34 @@ extension AppEnvironment {
 
     // MARK: Swaps (the ⇄ sheet)
 
-    /// Today's "just today" swaps: template exercise ID → exercise ID.
+    /// What plan rows do today: equipment swaps for home training, then "just today" swaps on top.
+    /// Template exercise ID → exercise ID.
     func todaySwaps(now: Date = Date()) -> [UUID: UUID] {
-        ExerciseSwap.DaySwaps(raw: settings.daySwapsRaw).active(on: WeekCalendar().localDateString(for: now))
+        let today = ExerciseSwap.DaySwaps(raw: settings.daySwapsRaw).active(on: WeekCalendar().localDateString(for: now))
+        return equipmentSwaps().merging(today) { _, chosen in chosen }
+    }
+
+    /// Plan exercises that need equipment the user lacks → the closest one they can do.
+    /// Empty at a gym. Only the plan's workouts: the user's own routines are left as they made them.
+    func equipmentSwaps() -> [UUID: UUID] {
+        guard !settings.trainsAtGym else { return [:] }
+        let key = "\(settings.planProgram)|\(settings.equipmentRaw)|\(dataVersion)"
+        if let fitCache, fitCache.key == key { return fitCache.map }
+        let all = exercises.activeExercises()
+        let options = all.map(Self.swapOption)
+        var map: [UUID: UUID] = [:]
+        for template in templates.programs().first(where: { $0.name == settings.planProgram })?.templates ?? [] {
+            let workout = template.orderedExercises.compactMap { item in item.exercise.map { (item: item.id, exercise: Self.swapOption($0)) } }
+            map.merge(ExerciseSwap.fit(workout, allowed: settings.availableEquipment, hasBar: settings.hasPullUpBar, from: options)) { first, _ in first }
+        }
+        fitCache = (key, map)
+        return map
+    }
+
+    static func swapOption(_ e: Exercise) -> ExerciseSwap.Option {
+        .init(id: e.id, primary: e.primaryMuscle, secondary: e.secondaryMuscles, isCompound: e.isCompound,
+              equipment: e.equipment, isAdvanced: QuickWorkout.advancedKeys.contains(e.key),
+              needsBar: ExerciseSwap.barKeys.contains(e.key), name: e.name)
     }
 
     /// What a plan row does today: the swap if there is one, else the plan's exercise.
@@ -534,11 +561,11 @@ extension AppEnvironment {
     func swapCandidates(for item: TemplateExercise) -> [Exercise] {
         guard let current = planExercise(for: item) else { return [] }
         let inWorkout = Set((item.template?.orderedExercises ?? []).compactMap { planExercise(for: $0)?.id })
-        let all = exercises.activeExercises()
-        func option(_ e: Exercise) -> ExerciseSwap.Option {
-            .init(id: e.id, primary: e.primaryMuscle, secondary: e.secondaryMuscles, isCompound: e.isCompound)
+        // Only what the user's equipment allows.
+        let all = exercises.activeExercises().filter {
+            settings.availableEquipment.contains($0.equipment) && (settings.hasPullUpBar || !ExerciseSwap.barKeys.contains($0.key))
         }
-        let ids = ExerciseSwap.candidates(for: option(current), from: all.map(option), excluding: inWorkout)
+        let ids = ExerciseSwap.candidates(for: Self.swapOption(current), from: all.map(Self.swapOption), excluding: inWorkout)
         return ids.compactMap { id in all.first { $0.id == id } }
     }
 

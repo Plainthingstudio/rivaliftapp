@@ -7,20 +7,67 @@ enum ExerciseSwap {
         var primary: MuscleGroup
         var secondary: [MuscleGroup] = []
         var isCompound: Bool = false
+        var equipment: Equipment = .bodyweight
+        /// Too hard to hand someone unasked (pistol squat); never picked by `fit`.
+        var isAdvanced: Bool = false
+        /// Needs a pull-up bar or dip station (`barKeys`), which many homes don't have.
+        var needsBar: Bool = false
+        /// Used to prefer the same movement: "Barbell Bench Press" → "Dumbbell Bench Press".
+        var name: String = ""
+
+        /// Name words that say what the movement is, without the equipment ("bench", "press").
+        var movementWords: Set<String> {
+            Set(name.lowercased().split(separator: " ").map(String.init)).subtracting(Self.equipmentWords)
+        }
+
+        private static let equipmentWords: Set<String> = ["barbell", "dumbbell", "kettlebell", "cable", "machine", "band", "smith", "ez", "bar"]
     }
 
-    /// Same main muscle and not already in the workout. Most shared helper muscles first,
-    /// then the same kind of lift (compound or isolation); ties keep the input order.
+    /// Same main muscle and not already in the workout. Ranked by shared movement words in the
+    /// name and shared helper muscles, then the same kind of lift (compound or isolation) and
+    /// keeping a load on a loaded lift; ties keep the input order.
     static func candidates(for target: Option, from all: [Option], excluding: Set<UUID>, limit: Int = 4) -> [UUID] {
         let pool = all.enumerated().filter { $0.element.primary == target.primary && $0.element.id != target.id && !excluding.contains($0.element.id) }
+        let words = target.movementWords
         func score(_ option: Option) -> Int {
-            2 * Set(option.secondary).intersection(target.secondary).count + (option.isCompound == target.isCompound ? 1 : 0)
+            2 * Set(option.secondary).intersection(target.secondary).count
+                + 3 * option.movementWords.intersection(words).count
+                + (option.isCompound == target.isCompound ? 1 : 0)
+                + (target.equipment != .bodyweight && option.equipment != .bodyweight ? 1 : 0)
         }
+        // On a tie the plainer variant wins: "Goblet Squat" over "Bulgarian Split Squat".
+        func extraWords(_ option: Option) -> Int { option.movementWords.subtracting(words).count }
         return pool
-            .sorted { (score($0.element), -$0.offset) > (score($1.element), -$1.offset) }
+            .sorted { (score($0.element), -extraWords($0.element), -$0.offset) > (score($1.element), -extraWords($1.element), -$1.offset) }
             .prefix(limit)
             .map(\.element.id)
     }
+
+    /// Training at home: each exercise that needs equipment the user lacks gets the closest one
+    /// they can do (`candidates` order), no two the same in one workout. When no exercise for
+    /// that main muscle fits, one that works it as a helper muscle does; failing that it stays.
+    /// - Parameters:
+    ///   - workout: (template item ID, its exercise), in workout order.
+    ///   - all: every exercise, in preference order (seed order works).
+    /// - Returns: template item ID → replacement exercise ID.
+    ///   - hasBar: a pull-up bar or dip station; without one, exercises that need it are swapped too.
+    static func fit(_ workout: [(item: UUID, exercise: Option)], allowed: Set<Equipment>, hasBar: Bool = true, from all: [Option]) -> [UUID: UUID] {
+        func doable(_ option: Option) -> Bool { allowed.contains(option.equipment) && (hasBar || !option.needsBar) }
+        let pool = all.filter { doable($0) && !$0.isAdvanced }
+        var used = Set(workout.map(\.exercise.id))
+        var result: [UUID: UUID] = [:]
+        for (item, exercise) in workout where !doable(exercise) {
+            let helpers = pool.filter { $0.secondary.contains(exercise.primary) && !used.contains($0.id) }
+            guard let pick = candidates(for: exercise, from: pool, excluding: used, limit: 1).first ?? helpers.first?.id else { continue }
+            used.insert(pick)
+            result[item] = pick
+        }
+        return result
+    }
+
+    /// Exercises that need a pull-up bar or dip station.
+    // ponytail: hand-picked keys; add an equipment detail to exercises.json if this list grows
+    static let barKeys: Set<String> = ["pull_up", "chin_up", "chest_dip", "triceps_dip", "hanging_leg_raise", "hanging_knee_raise", "dead_hang", "inverted_row"]
 
     /// "Just today" swaps: template exercise ID → exercise ID, valid on one local day.
     /// Stored as "2026-11-23|teID:exID,teID:exID".

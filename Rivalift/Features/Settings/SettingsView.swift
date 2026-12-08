@@ -54,6 +54,30 @@ struct SettingsView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    divider
+                    NavigationLink {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("Plan exercises that need equipment you don't have are swapped for ones you can do.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                EquipmentChoices()
+                            }
+                            .padding()
+                        }
+                        .screenBackground()
+                        .navigationTitle("Equipment")
+                        .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        row("Icon_set_target", "Equipment") {
+                            HStack(spacing: 6) {
+                                Text(EquipmentChoices.summary(settings)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("equipmentSetting")
                 }
 
                 section("Rest Timer") {
