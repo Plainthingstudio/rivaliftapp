@@ -632,80 +632,89 @@ private struct PlanStep: View {
             .padding(.bottom)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom) {
             BottomButtons(title: "Start Workout", identifier: "onboardingStartWorkout", fadeTo: .black) { done(true) }
         }
         .background(Color.black.ignoresSafeArea())
     }
 
-    /// "Recommended for you", the photo, and the plan with → to Home.
+    /// "Recommended for you", the photo, and the plan with → to Home. Figma's 588 pt card from the
+    /// top of the screen: photo 452 × 677 at (−59, 112), rounded 40 pt at the bottom.
     private func hero(_ plan: TrainingPlan) -> some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 6) {
-                Text("Recommended for you").font(.title.weight(.medium))
-                Text("A personalized training plan built around your goals, experience, and schedule.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+        Color.clear
+            .frame(height: 588)
+            .frame(maxWidth: .infinity)
+            .background { heroBackground }
+            .overlay(alignment: .top) {
+                VStack(spacing: 6) {
+                    Text("Recommended for you").font(.title.weight(.medium))
+                    Text("A personalized training plan built around your goals, experience, and schedule.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 56)
+                .padding(.top, 80)
             }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 56)
-            .padding(.top, 24)
-            Spacer(minLength: 0)
-            HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(plan.title).font(.title2.weight(.medium))
-                        Text(plan.summary).font(.callout)
+            .overlay(alignment: .bottom) {
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(plan.title).font(.title2.weight(.medium))
+                            Text(plan.summary).font(.callout)
+                        }
+                        HStack(spacing: 12) {
+                            Label { Text("\(env.settings.weeklyTarget) days/week") } icon: { Image("IconOnbCalendar") }
+                            Label { Text(plan.focus) } icon: { Image("IconOnbTarget") }
+                        }
+                        .font(.subheadline)
+                        .labelStyle(TightLabelStyle())
                     }
-                    HStack(spacing: 12) {
-                        Label { Text("\(env.settings.weeklyTarget) days/week") } icon: { Image("IconOnbCalendar") }
-                        Label { Text(plan.focus) } icon: { Image("IconOnbTarget") }
+                    Spacer(minLength: 0)
+                    Button { done(false) } label: {
+                        Image("IconArrowDark")
+                            .frame(width: 56, height: 56)
+                            .background(.white, in: Circle())
                     }
-                    .font(.subheadline)
-                    .labelStyle(TightLabelStyle())
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Go to Home")
+                    .accessibilityIdentifier("onboardingFinish")
                 }
-                Spacer(minLength: 0)
-                Button { done(false) } label: {
-                    Image("IconArrowDark")
-                        .frame(width: 56, height: 56)
-                        .background(.white, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Go to Home")
-                .accessibilityIdentifier("onboardingFinish")
-            }
-            .padding(24)
-        }
-        .frame(height: 528)
-        .frame(maxWidth: .infinity)
-        .background(alignment: .bottom) {
-            ZStack(alignment: .bottom) {
-                LinearGradient(colors: [.black, Theme.accent.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                photo
-                // The text band blurs the photo behind it, fading in from the top of the band.
-                ZStack(alignment: .bottom) {
-                    LinearGradient(colors: [.black, Theme.accent.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                    photo
-                }
-                .blur(radius: 20)
-                .mask(alignment: .bottom) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center).frame(height: 190)
-                }
+                .padding(24)
             }
             .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
-            // ponytail: reaches up under the status bar, like PlanHero
-            .padding(.top, -60)
-            .accessibilityHidden(true)
-        }
     }
 
-    private var photo: some View {
-        Image("OnboardingPlanReady")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 452)
-            .offset(x: -30, y: 140)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    /// Black fading to blue, the photo, and the 152 pt text band blurring the photo behind it.
+    private var heroBackground: some View {
+        ZStack {
+            heroLayer
+            heroLayer
+                .blur(radius: 20)
+                .mask(alignment: .bottom) {
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: 152)
+                }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Gradient and photo at Figma's place, scaled with the screen width. The photo sits in an
+    /// overlay so its size never widens the card (which would push the rounded corners off screen).
+    private var heroLayer: some View {
+        LinearGradient(colors: [.black, Color(red: 0, green: 184 / 255, blue: 1).opacity(0.6)], startPoint: .top, endPoint: .bottom)
+            .background(.black)
+            .overlay(alignment: .topLeading) {
+                GeometryReader { proxy in
+                    let scale = proxy.size.width / 393
+                    Image("OnboardingPlanReady")
+                        .resizable()
+                        .frame(width: 452 * scale, height: 677 * scale)
+                        .offset(x: -59 * scale, y: 112)
+                }
+            }
             .clipped()
     }
 
