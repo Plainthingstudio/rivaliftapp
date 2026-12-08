@@ -27,7 +27,7 @@ struct OnboardingView: View {
             case .unit: unitStep
             case .schedule: ScheduleStep(progress: progress, back: back) { go(.streak) }
             case .streak: StreakStep(progress: progress, back: back) { go(.plan) }
-            case .plan: PlanStep { finish(startWorkout: $0) }
+            case .plan: PlanStep(done: finish)
             }
         }
         .animation(.snappy, value: step)
@@ -101,10 +101,11 @@ struct OnboardingView: View {
         go(Step(rawValue: step.rawValue - 1) ?? .welcome)
     }
 
-    private func finish(startWorkout: Bool) {
+    /// Onboarding ends with the plan's first workout.
+    private func finish() {
         env.settings.onboardingDone = true
         env.saveSettings()
-        if startWorkout, let plan = env.planHome(), let next = plan.week.nextWorkoutID {
+        if let plan = env.planHome(), let next = plan.week.nextWorkoutID {
             env.workout.requestStart(.template(next, swaps: env.todaySwaps()))
         }
     }
@@ -211,7 +212,7 @@ private struct BottomButtons: View {
                     Text(secondary.0).font(.callout.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier(identifier == "onboardingStartWorkout" ? "onboardingFinish" : "stepSecondary")
+                .accessibilityIdentifier("stepSecondary")
             }
         }
         .padding(.horizontal)
@@ -558,8 +559,8 @@ private struct StreakStep: View {
 /// "Creating your training plan…", then Figma "Onboarding 10 – Plan Ready".
 private struct PlanStep: View {
     @Environment(AppEnvironment.self) private var env
-    /// true: start the first workout now; false: just go Home.
-    var done: (Bool) -> Void
+    /// Finishes onboarding and starts the plan's first workout.
+    var done: () -> Void
 
     @State private var program: TemplateRepository.Program?
     @State private var isReady = false
@@ -635,7 +636,7 @@ private struct PlanStep: View {
         .scrollBounceBehavior(.basedOnSize)
         .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom) {
-            BottomButtons(title: "Start Workout", secondary: ("Not now", { done(false) }), identifier: "onboardingStartWorkout", fadeTo: .black) { done(true) }
+            BottomButtons(title: "Start Workout", identifier: "onboardingFinish", fadeTo: .black, action: done)
         }
         .background(Color.black.ignoresSafeArea())
     }

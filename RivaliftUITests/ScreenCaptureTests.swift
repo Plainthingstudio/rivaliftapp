@@ -105,6 +105,10 @@ final class ScreenCaptureTests: XCTestCase {
             app.swipeUp(); shot("ready-bottom")
         }
         tap(button("onboardingFinish"))
+        // Start Workout opens the first workout; discard it to reach Home.
+        if capture { _ = button("finishWorkoutButton").waitForExistence(timeout: 5); shot("first-workout") }
+        tap(button("finishWorkoutButton"))
+        tap(app.alerts.buttons["Discard workout"].firstMatch)
         _ = button("startPlanWorkout").waitForExistence(timeout: 5)
     }
 
