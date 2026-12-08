@@ -211,6 +211,7 @@ private struct BottomButtons: View {
                     Text(secondary.0).font(.callout.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier(identifier == "onboardingStartWorkout" ? "onboardingFinish" : "stepSecondary")
             }
         }
         .padding(.horizontal)
@@ -634,12 +635,12 @@ private struct PlanStep: View {
         .scrollBounceBehavior(.basedOnSize)
         .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom) {
-            BottomButtons(title: "Start Workout", identifier: "onboardingStartWorkout", fadeTo: .black) { done(true) }
+            BottomButtons(title: "Start Workout", secondary: ("Not now", { done(false) }), identifier: "onboardingStartWorkout", fadeTo: .black) { done(true) }
         }
         .background(Color.black.ignoresSafeArea())
     }
 
-    /// "Recommended for you", the photo, and the plan with → to Home. Figma's 588 pt card from the
+    /// "Recommended for you", the photo, and the plan. Figma's 588 pt card from the
     /// top of the screen: photo 452 × 677 at (−59, 112), rounded 40 pt at the bottom.
     private func hero(_ plan: TrainingPlan) -> some View {
         Color.clear
@@ -672,14 +673,6 @@ private struct PlanStep: View {
                         .labelStyle(TightLabelStyle())
                     }
                     Spacer(minLength: 0)
-                    Button { done(false) } label: {
-                        Image("IconArrowDark")
-                            .frame(width: 56, height: 56)
-                            .background(.white, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Go to Home")
-                    .accessibilityIdentifier("onboardingFinish")
                 }
                 .padding(24)
             }
