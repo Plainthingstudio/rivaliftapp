@@ -380,6 +380,31 @@ nama hari; kartu hari ini berbingkai biru dengan "Ready for your next session"),
 - Batas: tanpa alat sama sekali beberapa latihan tarik, biceps dan calf tidak punya pengganti dan
   tetap (mis. Lat Pulldown, Hammer Curl); "Add to My Routines" dari plan menyalin latihan asli.
 
+### 14. Onboarding dari Figma (8 Des, RIV-81)
+
+Figma section "Onboarding" (node `1348:4439`) di `OnboardingView.swift`; langkah = `onboardingStep`
+(0 welcome, 1 intro, 2 name, 3 goal, 4 level, 5 equipment, 6 unit, 7 schedule, 8 streak, 9 plan).
+
+- **Welcome**: foto (`OnboardingWelcome`) memudar ke hitam, "Rivalift.", "Lift Together, Get Stronger",
+  Get Started. **Intro** (baru): "Welcome to Rivalift." dengan tiga poin dan ikon biru.
+- **Pertanyaan** (`QuestionPage`): latar hitam memudar ke biru di bawah, ‹ dan progress bar tipis,
+  judul 34, lalu **pilih dulu, lalu Continue** (tidak lagi langsung lanjut saat diketuk). Goal dan
+  equipment butuh pilihan sebelum Continue aktif; level dan unit menampilkan nilai yang tersimpan.
+  Kartu: hitam + garis biru + badge centang saat dipilih (`BigChoice`, `CheckBadge`).
+- **Goal**: kartu dengan foto di kanan (`OnboardingGoal_*`, sudah di-crop ke jendela 226 × 132 pt
+  supaya bingkai aksesibilitas tidak membesar), berwarna saat dipilih, abu-abu saat tidak. Judul dan
+  kalimat goal mengikuti Figma ("Get Stronger", "Lift heavier weights in key lifts…").
+- **Equipment** (tidak ada di Figma): gaya kartu yang sama. **Frequency**: lingkaran 2/3/4/5+ dan
+  `RoutineDaysPicker`. **Streak**: api, "4 weeks / Your streak target", kartu 2/4/8/12 minggu,
+  Commit to My Goal / Maybe Later.
+- **Plan**: "Creating your training plan…" dengan spinner (1,8 detik), lalu **Plan Ready**: hero biru
+  dengan foto (`OnboardingPlanReady`), nama plan, ringkasan, "N days/week" dan focus, tombol → ke
+  Home (`onboardingFinish`); "Your Weekly Workouts" bernomor 01, 02… dengan otot utama, set dan menit;
+  **Start Workout** menyelesaikan onboarding lalu memulai workout plan berikutnya.
+- Sengaja beda: baris workout di Plan Ready tanpa chevron (belum ada navigasi ke detail selama onboarding).
+- UI test: semua tombol Continue pertanyaan punya identifier `stepContinue`; helper menunggu opsi
+  halaman berikutnya sebelum mengetuk.
+
 ### Model data baru di `UserSettings` (langsung di V1, app belum pernah rilis)
 
 `planStartedAt: Date?`, `homeModeRaw`, `daySwapsRaw`, `planID`. Semua punya default (aturan CloudKit).

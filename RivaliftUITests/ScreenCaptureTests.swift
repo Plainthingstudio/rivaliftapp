@@ -60,18 +60,21 @@ final class ScreenCaptureTests: XCTestCase {
         app.launch()
         if capture { shot("welcome") }
         tap(button("onboardingGetStarted"))
+        _ = button("introContinue").waitForExistence(timeout: 5)
+        if capture { shot("intro") }
+        tap(button("introContinue"))
         let name = app.textFields["nameField"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Sam")
         if capture { shot("name") }
         name.typeText("\n")
-        _ = button("goal-strength").waitForExistence(timeout: 5)
-        if capture { shot("goal") }
         tap(button("goal-strength"))
-        _ = button("level-beginner").waitForExistence(timeout: 5)
-        if capture { shot("level") }
+        if capture { shot("goal") }
+        tap(button("stepContinue"))
         tap(button("level-beginner"))
+        if capture { shot("level") }
+        tap(button("stepContinue"))
         _ = button("equipment-gym").waitForExistence(timeout: 5)
         if capture {
             shot("equipment")
@@ -80,20 +83,25 @@ final class ScreenCaptureTests: XCTestCase {
             shot("equipment-home")
         }
         tap(button("equipment-gym"))
-        _ = button("unit-kg").waitForExistence(timeout: 5)
-        if capture { shot("units") }
+        tap(button("stepContinue"))
         tap(button("unit-kg"))
+        if capture { shot("units") }
+        tap(button("stepContinue"))
         tap(button("target-3"))
         let calendar = Calendar.current
         let today = calendar.component(.weekday, from: Date()) - 1
         for offset in [0, 2, 4] { tap(button(calendar.weekdaySymbols[(today + offset) % 7])) }
         if capture { shot("schedule") }
-        tap(button("scheduleContinue"))
-        _ = button("commitButton").waitForExistence(timeout: 5)
-        if capture { shot("plan-recommendation") }
-        tap(button("commitButton"))
-        _ = button("onboardingFinish").waitForExistence(timeout: 5)
-        if capture { shot("ready") }
+        tap(button("stepContinue"))
+        _ = app.staticTexts["Set your streak goal"].waitForExistence(timeout: 5)
+        if capture { shot("streak") }
+        tap(button("stepContinue"))
+        if capture { Thread.sleep(forTimeInterval: 0.3); shot("generating") }
+        _ = button("onboardingFinish").waitForExistence(timeout: 8)
+        if capture {
+            shot("ready")
+            app.swipeUp(); shot("ready-bottom")
+        }
         tap(button("onboardingFinish"))
         _ = button("startPlanWorkout").waitForExistence(timeout: 5)
     }

@@ -98,7 +98,7 @@ Setiap persyaratan punya ID agar mudah dirujuk saat memberi tugas ke Claude Code
 | AUTH-02 | Login dengan Google | P1 |
 | AUTH-03 | Mode tanpa akun: user bisa langsung mencatat latihan; login baru diminta saat membuat atau bergabung ke grup | P0 |
 | AUTH-04 | Profil: nama tampilan (wajib), avatar (foto atau inisial berwarna), satuan kg/lb, target sesi per minggu (1–7, default 3) | P0 |
-| AUTH-05 | Onboarding 7 langkah (nama, tujuan, level, tempat latihan dan alat, satuan, target mingguan dan hari latihan, komitmen streak) lalu rekomendasi plan dari jawaban tersebut (tujuan → plan, lihat PLAN-02). Di rumah, latihan plan yang butuh alat yang tidak dimiliki diganti latihan untuk otot yang sama dengan alat yang ada; alat bisa diubah di Settings | P0 |
+| AUTH-05 | Onboarding: welcome, perkenalan, lalu 7 pertanyaan (nama, tujuan, level, tempat latihan dan alat, satuan, target mingguan dan hari latihan, komitmen streak; pilih lalu Continue) lalu rekomendasi plan dari jawaban tersebut (tujuan → plan, lihat PLAN-02). Di rumah, latihan plan yang butuh alat yang tidak dimiliki diganti latihan untuk otot yang sama dengan alat yang ada; alat bisa diubah di Settings | P0 |
 | AUTH-06 | Data lokal yang dibuat sebelum login tetap tersimpan dan terhubung ke akun setelah login | P0 |
 
 **Acceptance criteria:**

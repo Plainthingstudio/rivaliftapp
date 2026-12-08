@@ -52,33 +52,42 @@ final class RivaliftUITests: XCTestCase {
         app.launch()
 
         app.buttons["onboardingGetStarted"].tap()
+        tapWhenReady(app.buttons["introContinue"])
         let name = app.textFields["nameField"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         // Return submits the name; the AutoFill bar can shift the Continue button mid-tap.
         name.typeText("Sam\n")
-        let goal = app.buttons["goal-strength"]
-        XCTAssertTrue(goal.waitForExistence(timeout: 5))
-        goal.tap()
-        app.buttons["level-beginner"].tap()
+        // Each question: pick, then Continue (every page's Continue shares the identifier,
+        // so wait for the page's first option before tapping it).
+        tapWhenReady(app.buttons["goal-strength"])
+        app.buttons["stepContinue"].tap()
+        tapWhenReady(app.buttons["level-beginner"])
+        app.buttons["stepContinue"].tap()
         if let homeEquipment {
-            app.buttons["equipment-home"].tap()
-            for equipment in homeEquipment { app.buttons["equipment-\(equipment)"].tap() }
-            app.buttons["equipmentContinue"].tap()
+            tapWhenReady(app.buttons["equipment-home"])
+            for equipment in homeEquipment { tapWhenReady(app.buttons["equipment-\(equipment)"]) }
         } else {
-            app.buttons["equipment-gym"].tap()
+            tapWhenReady(app.buttons["equipment-gym"])
         }
-        app.buttons["unit-kg"].tap()
-        app.buttons["target-3"].tap()
+        app.buttons["stepContinue"].tap()
+        tapWhenReady(app.buttons["unit-kg"])
+        app.buttons["stepContinue"].tap()
+        tapWhenReady(app.buttons["target-3"])
         if trainToday {
             let calendar = Calendar.current
             app.buttons[calendar.weekdaySymbols[calendar.component(.weekday, from: Date()) - 1]].tap()
         }
-        app.buttons["scheduleContinue"].tap()
-        app.buttons["commitButton"].tap()
-        XCTAssertTrue(app.buttons["onboardingFinish"].waitForExistence(timeout: 5))
-        app.buttons["onboardingFinish"].tap()
+        app.buttons["stepContinue"].tap()
+        XCTAssertTrue(app.staticTexts["Set your streak goal"].waitForExistence(timeout: 5))
+        app.buttons["stepContinue"].tap()
+        tapWhenReady(app.buttons["onboardingFinish"], timeout: 8)
         return app
+    }
+
+    private func tapWhenReady(_ element: XCUIElement, timeout: TimeInterval = 5) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout))
+        element.tap()
     }
 
     @MainActor
