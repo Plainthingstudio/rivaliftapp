@@ -412,10 +412,9 @@ Figma section "Onboarding" (node `1348:4439`) di `OnboardingView.swift`; langkah
   `RoutineDaysPicker`. **Streak**: api, "4 weeks / Your streak target", kartu 2/4/8/12 minggu,
   Commit to My Goal / Maybe Later.
 - **Plan**: "Creating your training plan…" dengan spinner (1,8 detik), lalu **Plan Ready**: hero biru
-  dengan foto (`OnboardingPlanReady`), nama plan, ringkasan, "N days/week" dan focus (tanpa tombol → dan
-  tanpa "Not now", atas permintaan Herdetya: onboarding selalu berakhir dengan workout pertama); "Your Weekly Workouts" bernomor 01, 02… dengan otot utama, set dan menit;
-  **Start Workout** (`onboardingFinish`) menyelesaikan onboarding lalu memulai workout plan berikutnya.
-  UI test membuang workout itu (Finish › Discard workout) supaya mulai dari Home.
+  dengan foto (`OnboardingPlanReady`), nama plan, ringkasan, "N days/week" dan focus (tanpa tombol →); "Your Weekly Workouts" bernomor 01, 02… dengan otot utama, set dan menit;
+  **Start Your Program** (`onboardingFinish`) menyelesaikan onboarding dan membuka Home (sengaja tidak
+  langsung memulai workout; label "Start Workout" dianggap menyesatkan).
 - Sengaja beda: baris workout di Plan Ready tanpa chevron (belum ada navigasi ke detail selama onboarding).
 - UI test: semua tombol Continue pertanyaan punya identifier `stepContinue`; helper menunggu opsi
   halaman berikutnya sebelum mengetuk.

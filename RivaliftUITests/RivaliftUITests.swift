@@ -83,10 +83,7 @@ final class RivaliftUITests: XCTestCase {
         app.buttons["stepContinue"].tap()
         XCTAssertTrue(app.staticTexts["Set your streak goal"].waitForExistence(timeout: 5))
         app.buttons["stepContinue"].tap()
-        // Start Workout opens the first workout; discard it so each test starts on Home.
         tapWhenReady(app.buttons["onboardingFinish"], timeout: 8)
-        tapWhenReady(app.buttons["finishWorkoutButton"])
-        tapWhenReady(app.alerts.buttons["Discard workout"])
         return app
     }
 

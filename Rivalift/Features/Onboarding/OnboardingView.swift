@@ -101,13 +101,10 @@ struct OnboardingView: View {
         go(Step(rawValue: step.rawValue - 1) ?? .welcome)
     }
 
-    /// Onboarding ends with the plan's first workout.
+    /// Onboarding ends on Home with the plan ready.
     private func finish() {
         env.settings.onboardingDone = true
         env.saveSettings()
-        if let plan = env.planHome(), let next = plan.week.nextWorkoutID {
-            env.workout.requestStart(.template(next, swaps: env.todaySwaps()))
-        }
     }
 }
 
@@ -559,7 +556,7 @@ private struct StreakStep: View {
 /// "Creating your training plan…", then Figma "Onboarding 10 – Plan Ready".
 private struct PlanStep: View {
     @Environment(AppEnvironment.self) private var env
-    /// Finishes onboarding and starts the plan's first workout.
+    /// Finishes onboarding; Home shows the plan.
     var done: () -> Void
 
     @State private var program: TemplateRepository.Program?
@@ -636,7 +633,7 @@ private struct PlanStep: View {
         .scrollBounceBehavior(.basedOnSize)
         .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom) {
-            BottomButtons(title: "Start Workout", identifier: "onboardingFinish", fadeTo: .black, action: done)
+            BottomButtons(title: "Start Your Program", identifier: "onboardingFinish", fadeTo: .black, action: done)
         }
         .background(Color.black.ignoresSafeArea())
     }
