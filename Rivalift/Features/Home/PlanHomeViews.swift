@@ -221,12 +221,7 @@ struct PlanToday: View {
                 status(icon: "checkmark.circle.fill", text: "Nice work. Rest up for the next one.")
                 nextUp
             default:
-                SectionHeader(eyebrow: "Today's Workout", title: Text("Rest day"))
-                status(
-                    icon: "moon.zzz.fill",
-                    text: "Your muscles grow while you recover. \(plan.doneThisWeek) of ^[\(plan.daysPerWeek) workout](inflect: true) done this week."
-                )
-                nextUp
+                restCard
             }
         }
         .sheet(item: $swapping) { SwapSheet(item: $0) }
@@ -313,6 +308,72 @@ struct PlanToday: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Figma "Home - Rest" (node 1485:27079): recovery, a light activity, and the next workout.
+    private var restCard: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 16) {
+                Image("IconRestMoon")
+                    .frame(width: 48, height: 48)
+                    .background(Theme.accent.opacity(0.1), in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.accent.opacity(0.3)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Recovery Time").font(.subheadline).foregroundStyle(Theme.accent)
+                    Text("Rest day").font(.title2.weight(.medium))
+                    Text("Take a break and let your body recover.").font(.callout).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                restTile(icon: "IconRestWalk", label: "Active recovery", title: "Light walking", detail: Text("15–20 min"))
+                if let next = nextWorkout {
+                    NavigationLink { TemplateDetailView(template: next.workout) } label: {
+                        restTile(icon: "IconRestDumbbell", label: next.label, title: LocalizedStringKey(next.workout.name),
+                                 detail: Text("\(next.workout.estimatedDurationMin) min · ^[\(next.workout.orderedExercises.count) exercise](inflect: true)"),
+                                 showsChevron: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("nextWorkoutTile")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 28)
+    }
+
+    private func restTile(icon: String, label: LocalizedStringKey, title: LocalizedStringKey, detail: Text, showsChevron: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack {
+                Image(icon).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                if showsChevron { Image("IconRestChevron").accessibilityHidden(true) }
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.callout.weight(.medium)).lineLimit(2)
+                detail.font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(Color(white: 0x25 / 255), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The next plan workout and how to name its day: "Tomorrow's workout", "Thursday's workout", "Next workout".
+    private var nextWorkout: (workout: WorkoutTemplate, label: LocalizedStringKey)? {
+        let day = plan.week.nextDay
+        guard let workout = plan.workout(day?.workoutID ?? plan.week.nextWorkoutID) else { return nil }
+        guard let day else { return (workout, "Next workout") }
+        if Calendar.current.isDateInTomorrow(day.date) { return (workout, "Tomorrow's workout") }
+        return (workout, "\(day.date.formatted(.dateTime.weekday(.wide)))'s workout")
+    }
+
     @ViewBuilder
     private var nextUp: some View {
         let day = plan.week.nextDay
@@ -376,9 +437,15 @@ struct PlanStartButton: View {
                 .buttonStyle(.primary)
                 .accessibilityIdentifier("startPlanWorkout")
             } else if let workout = plan.workout(plan.week.nextWorkoutID) {
-                Button("Train anyway · \(workout.name)") { confirming = workout }
-                    .buttonStyle(.secondary)
-                    .accessibilityIdentifier("startPlanWorkout")
+                // Rest or done day: still one tap away, with a check first (alert below).
+                Button { confirming = workout } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus").font(.callout.weight(.semibold)).accessibilityHidden(true)
+                        Text("Start a Workout")
+                    }
+                }
+                .buttonStyle(.primary)
+                .accessibilityIdentifier("startPlanWorkout")
             }
         }
         .alert(

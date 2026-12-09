@@ -420,6 +420,18 @@ Figma section "Onboarding" (node `1348:4439`) di `OnboardingView.swift`; langkah
 - UI test: semua tombol Continue pertanyaan punya identifier `stepContinue`; helper menunggu opsi
   halaman berikutnya sebelum mengetuk.
 
+### 15. Home My Plan hari istirahat dari Figma (9 Des, RIV-84)
+
+Figma "Home - Rest" (node `1485:26938`):
+- Hari istirahat: kartu **Recovery Time / Rest day** (`PlanToday.restCard`) dengan tile *Active recovery*
+  (Light walking, 15–20 min) dan tile workout berikutnya ("Tomorrow's workout", "Thursday's workout" atau
+  "Next workout") yang membuka detailnya. "Something different today" tidak tampil di hari istirahat.
+- Tombol bawah di hari istirahat/selesai: **+ Start a Workout** (primary), tetap dengan konfirmasi.
+- **Your Training** dan **Your Records** selalu tampil di My Plan (empty state saat belum ada data; grafik
+  kosong berskala 0–1k). Your Records: "Personal Achievements", rentang minggu, **View All** ke
+  `RecordsListView` (semua rekor per bulan), dan sekarang ikut rekor *Most reps* (`HomeRecordRow`).
+- Capture: `ScreenCaptureTests.test2bRestDay` (hari latihan besok, +3, +5).
+
 ### Model data baru di `UserSettings` (langsung di V1, app belum pernah rilis)
 
 `planStartedAt: Date?`, `homeModeRaw`, `daySwapsRaw`, `planID`. Semua punya default (aturan CloudKit).

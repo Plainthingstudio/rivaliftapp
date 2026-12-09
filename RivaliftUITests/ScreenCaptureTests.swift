@@ -54,7 +54,8 @@ final class ScreenCaptureTests: XCTestCase {
     @MainActor private func scrollTop() { for _ in 0..<3 { app.swipeDown() } }
 
     /// Onboarding with 3 days a week (today, +2, +4) so the plan has a workout today.
-    @MainActor private func launch(capture: Bool = false) {
+    /// - Parameter restToday: training days tomorrow, +3 and +5, so today is a rest day.
+    @MainActor private func launch(capture: Bool = false, restToday: Bool = false) {
         app = XCUIApplication()
         app.launchArguments = ["-ui-testing"]
         app.launch()
@@ -92,7 +93,7 @@ final class ScreenCaptureTests: XCTestCase {
         tap(button("target-3"))
         let calendar = Calendar.current
         let today = calendar.component(.weekday, from: Date()) - 1
-        for offset in [0, 2, 4] { tap(button(calendar.weekdaySymbols[(today + offset) % 7])) }
+        for offset in restToday ? [1, 3, 5] : [0, 2, 4] { tap(button(calendar.weekdaySymbols[(today + offset) % 7])) }
         if capture { shot("schedule") }
         tap(button("stepContinue"))
         _ = app.staticTexts["Set your streak goal"].waitForExistence(timeout: 5)
@@ -119,6 +120,17 @@ final class ScreenCaptureTests: XCTestCase {
         begin("01-onboarding")
         launch(capture: true)
         shot("home")
+    }
+
+    @MainActor
+    func test2bRestDay() {
+        launch(restToday: true)
+        begin("02b-rest-day")
+        shot("home-top")
+        app.swipeUp(); shot("home-middle")
+        app.swipeUp(); shot("home-lower")
+        app.swipeUp(); shot("home-bottom")
+        if tap(button("viewAllRecords")) { shot("records"); back() }
     }
 
     @MainActor

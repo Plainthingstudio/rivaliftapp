@@ -30,12 +30,14 @@ struct HomeView: View {
                         }
                         VStack(alignment: .leading, spacing: 14) {
                             PlanToday(plan: plan)
-                            SomethingDifferentRow()
+                            // Figma "Home - Rest" leaves it out on rest days.
+                            if plan.week.today.state != .rest { SomethingDifferentRow() }
                         }
                     }
-                    if let overview, overview.totalWorkouts > 0 { TrainingSection(overview: overview, unit: env.unit) }
+                    // My Plan always shows training and records (empty states included); Custom once there is data.
+                    if let overview, showsPlan || overview.totalWorkouts > 0 { TrainingSection(overview: overview, unit: env.unit) }
                     LeagueTeaserCard()
-                    if !weekRecords.isEmpty { records }
+                    if showsPlan || !weekRecords.isEmpty { records }
                 }
                 .padding(.horizontal)
             }
@@ -58,13 +60,29 @@ struct HomeView: View {
         )
     }
 
+    /// Figma "Your Records": this week's new records vs last week, the latest three, and View All.
     private var records: some View {
         let week = WeekCalendar()
         let range = week.weekStart(for: Date())..<week.weekEnd(for: Date())
         let change = weekRecords.count - lastWeekRecordCount
         return VStack(alignment: .leading, spacing: 16) {
-            SectionHeader(eyebrow: "Personal achievements", title: Text("Your Records")) {
-                Label(range.formatted(.interval.month(.abbreviated).day().year()), systemImage: "calendar")
+            HStack(alignment: .bottom) {
+                SectionHeader(eyebrow: "Personal Achievements", title: Text("Your Records")) {
+                    Label(range.formatted(.interval.month(.abbreviated).day().year()), systemImage: "calendar")
+                }
+                Spacer(minLength: 8)
+                NavigationLink { RecordsListView() } label: {
+                    HStack(spacing: 2) {
+                        Text("View All")
+                        Image(systemName: "chevron.right").imageScale(.small)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: Theme.minTap)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("viewAllRecords")
             }
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 7) {
@@ -82,14 +100,20 @@ struct HomeView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                VStack(spacing: 16) {
-                    ForEach(Array(weekRecords.prefix(3).enumerated()), id: \.element.id) { index, record in
-                        if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
-                        if let exercise = record.exercise {
-                            NavigationLink { ExerciseDetailView(exercise: exercise) } label: {
-                                recordRow(record, exercise: exercise)
+                if weekRecords.isEmpty {
+                    Text("No new records this week yet. Beat last time's weight or reps to set one.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    VStack(spacing: 16) {
+                        ForEach(Array(weekRecords.prefix(3).enumerated()), id: \.element.id) { index, record in
+                            if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
+                            if let exercise = record.exercise {
+                                NavigationLink { ExerciseDetailView(exercise: exercise) } label: {
+                                    HomeRecordRow(record: record, exercise: exercise, unit: env.unit)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -100,32 +124,6 @@ struct HomeView: View {
         }
     }
 
-    private func recordRow(_ record: PersonalRecord, exercise: Exercise) -> some View {
-        HStack(spacing: 20) {
-            Image("IconPRBadge")
-                .frame(width: 40, height: 40)
-                .background(Theme.prBadge, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.name).font(.callout.weight(.medium))
-                Text(record.prType.displayName).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(WeightFormatter.string(kg: record.valueKg, unit: env.unit, includeUnit: true))
-                    .font(.subheadline.weight(.medium))
-                if let previous = record.previousValue, record.valueKg > previous {
-                    Text("+\(WeightFormatter.string(kg: record.valueKg - previous, unit: env.unit, includeUnit: true))")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.success)
-                }
-            }
-            .monospacedDigit()
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-
     private func reload() {
         streak = env.streakOverview().streak
         let calendar = WeekCalendar()
@@ -134,7 +132,7 @@ struct HomeView: View {
         func records(from: Date, to: Date) -> [PersonalRecord] {
             env.sessions.completedSessions(from: from, to: to)
                 .flatMap { $0.personalRecords ?? [] }
-                .filter { $0.prType == .weight || $0.prType == .e1rm }
+                .filter(HomeRecordRow.shows)
         }
         weekRecords = records(from: start, to: calendar.weekEnd(for: Date())).sorted { $0.achievedAt > $1.achievedAt }
         lastWeekRecordCount = records(from: previous, to: start).count
@@ -373,6 +371,8 @@ private struct VolumeChart: View {
                 AxisValueLabel(format: .dateTime.month(.abbreviated)).font(.caption2).foregroundStyle(Color.white.opacity(0.7))
             }
         }
+        // No lifting yet: a 0–1k scale instead of ticks at fractions of a kilogram.
+        .chartYScale(domain: 0...(values.max() ?? 0 > 0 ? peak * 1.05 : 1000))
         .frame(height: 150)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Total lifted per week, last 12 weeks")
@@ -511,4 +511,98 @@ private struct StartConflictAlert: ViewModifier {
 
 extension View {
     func startConflictAlert() -> some View { modifier(StartConflictAlert()) }
+}
+
+/// One record: yellow PR badge, exercise and record type, value and gain over the last best.
+struct HomeRecordRow: View {
+    let record: PersonalRecord
+    let exercise: Exercise
+    let unit: WeightUnit
+
+    /// Records Home lists: heaviest weight, estimated 1RM and most reps.
+    static func shows(_ record: PersonalRecord) -> Bool {
+        record.prType == .weight || record.prType == .e1rm || record.prType == .repsAtWeight
+    }
+
+    var body: some View {
+        HStack(spacing: 20) {
+            Image("IconPRBadge")
+                .frame(width: 40, height: 40)
+                .background(Theme.prBadge, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercise.name).font(.callout.weight(.medium)).lineLimit(1)
+                Text(record.prType.displayName).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(value).font(.subheadline.weight(.medium))
+                if let gain { Text(gain).font(.subheadline).foregroundStyle(Theme.success) }
+            }
+            .monospacedDigit()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var value: String {
+        record.prType == .repsAtWeight
+            ? String(AttributedString(localized: "^[\(record.reps) rep](inflect: true)").characters)
+            : WeightFormatter.string(kg: record.valueKg, unit: unit, includeUnit: true)
+    }
+
+    /// "+5 kg", "+3 reps"; nil for a first record.
+    private var gain: String? {
+        guard let previous = record.previousValue else { return nil }
+        if record.prType == .repsAtWeight {
+            let delta = record.reps - Int(previous)
+            return delta > 0 ? "+" + String(AttributedString(localized: "^[\(delta) rep](inflect: true)").characters) : nil
+        }
+        guard record.valueKg > previous else { return nil }
+        return "+\(WeightFormatter.string(kg: record.valueKg - previous, unit: unit, includeUnit: true))"
+    }
+}
+
+/// Home's "View All": every record, newest first, by month.
+struct RecordsListView: View {
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        let records = env.sessions.completedSessions()
+            .flatMap { $0.personalRecords ?? [] }
+            .filter(HomeRecordRow.shows)
+            .sorted { $0.achievedAt > $1.achievedAt }
+        let months = Dictionary(grouping: records) { Calendar.current.dateInterval(of: .month, for: $0.achievedAt)?.start ?? $0.achievedAt }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if records.isEmpty {
+                    Text("No records yet. Beat your best weight or reps on an exercise and it shows up here.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(months.keys.sorted(by: >), id: \.self) { month in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(month, format: .dateTime.month(.wide).year()).font(.headline.weight(.medium))
+                        VStack(spacing: 16) {
+                            ForEach(Array((months[month] ?? []).enumerated()), id: \.element.id) { index, record in
+                                if index > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
+                                if let exercise = record.exercise {
+                                    NavigationLink { ExerciseDetailView(exercise: exercise) } label: {
+                                        HomeRecordRow(record: record, exercise: exercise, unit: env.unit)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .glassCard(cornerRadius: 28)
+                    }
+                }
+            }
+            .padding()
+        }
+        .screenBackground()
+        .navigationTitle("Your Records")
+        .navigationBarTitleDisplayMode(.inline)
+    }
 }
