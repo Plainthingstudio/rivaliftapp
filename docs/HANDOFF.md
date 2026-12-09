@@ -1,20 +1,54 @@
-# Handoff — Rivalift (status 30 Nov 2026)
+# Handoff — Rivalift (status 9 Des 2026)
 
 Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk ada di
 `docs/PRD.md`, aturan kerja di `CLAUDE.md`. Baca dua file itu dulu, lalu dokumen ini.
 
 ## Mulai di sini (sesi berikutnya)
 
-- **Posisi:** branch `claude/minimal-design-system`, sudah di-push ke PR #1. Working tree bersih.
-  Run penuh terakhir: **98 unit + 13 UI test lulus (111).** Commit terakhir: Quick Workout rename (1 Des).
-- **Quick Workout (diputuskan 1 Des, RIV-73):** Herdetya pilih opsi 1. Di Home → **Something different
-  today**, opsi "Suggest one for me" sekarang berlabel **"Quick Workout"** (subjudul "From your
-  equipment, time and focus", identifier tetap `suggestWorkout`), membuka `QuickWorkoutView`.
-- **Jangan** pasang ke iPhone sebelum diminta; Herdetya sudah dua kali bilang "nanti saja".
-- **Figma:** section lama jangan ditimpa. Desain baru masuk section baru.
+- **Posisi:** branch `claude/minimal-design-system`, di-push ke PR #1, commit terakhir `a7e7c1c`
+  (9 Des). Working tree bersih.
+- **Test:** run penuh terakhir di `650ac93` (8 Des): **105 unit + 14 UI lulus**. Setelah itu hanya
+  test terarah: 106 unit (lulus) + UI test onboarding (`testOnboardingPlanIsRecommendedOnStart`,
+  `testHomeDumbbellsSwapBarbellLiftsInThePlan`) + capture alur yang berubah. **Jalankan run penuh
+  sekali sebelum merge PR #1.**
+- **Cara kerja yang diminta Herdetya (sesi ini):**
+  - Test **selalu di simulator iPhone 17** `6AA418E7-B03F-47AB-99D4-D20D7EAF6272` dengan
+    `-parallel-testing-enabled NO`. iPhone 18 Pro `D8A495E6-…` dipakai Herdetya di panel Simulator;
+    test di sana membuat app di panel tertutup terus.
+  - Setelah update desain **jangan test semua alur**: cukup unit test, UI test untuk alur yang berubah,
+    dan capture alur itu saja (`ScreenCaptureTests/testN…`). Run penuh hanya kalau diminta atau
+    sebelum merge.
+  - Kirim screenshot hasil (kontak sheet sebelah-sebelahan dengan Figma) sebelum commit desain.
+- **Jangan** pasang ke iPhone sebelum diminta (terakhir dipasang 4 Des, lihat Perangkat).
+- **Figma:** section lama jangan ditimpa. Desain baru masuk section baru. Desain yang diminta
+  diterapkan dari link node Figma; pakai `get_design_context` per frame (section terlalu besar).
 - **Notion:** setiap pekerjaan jadi issue RIV-n, dan setiap langkah selesai jadi entri Updates
-  (lihat bagian Notion di bawah).
+  (lihat bagian Notion di bawah). Terakhir RIV-84.
 - Commit diakhiri `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+### Ringkasan sesi 1–9 Des
+
+| Commit | RIV | Isi |
+|---|---|---|
+| `4455a2c`, `1adaa83`, `dbc5af8` | 71–73 | Konfirmasi Train anyway, progressive blur hero, "Suggest one for me" → Quick Workout |
+| `2df0551`, `98c675f`, `6f14008` | 74–76 | Figma page "App flows · 1 Dec 2026" (57 screen dari kode, alur bercabang dengan hotspot) |
+| `4c536d0` | 77 | Bentuk jamak ("1 day", "1 set"; `String(localized:)` tidak meng-inflect, pakai `AttributedString`), tombol Resume dobel dihapus (mini bar yang melanjutkan) |
+| `e7cba34` | 78 | Custom dari Figma: Home, intro, ready-made, detail routine, editor (§11) |
+| `8f8ca44` | 79 | Layar Your Plan dari Figma (§12) |
+| `1f3c532` | 80 | Alat latihan di onboarding, latihan plan disesuaikan alat (§13) |
+| `650ac93` | 81 | Onboarding dari Figma (§14) |
+| `ba28677` | 82 | Langkah alat ala Hevy (tile, incline bench, ikon), Plan Ready per hari latihan |
+| `70020d9`, `3a831ba`, `3cad1d1` | 83 | Hero Plan Ready seperti Figma; tombol → dihapus |
+| `7526490`, `f266978`, `a7e7c1c` | 84 | Home rest day dari Figma (§15), "Start Your Program", rest day tetap "Train anyway" |
+
+Keputusan Herdetya sesi ini (jangan dibalik tanpa tanya):
+- Onboarding: pilih dulu lalu **Continue**; tombol terakhir **Start Your Program** → Home (tidak
+  memulai workout; tanpa tombol → dan tanpa "Not now").
+- Di rumah: user memilih alat; plan tetap direkomendasikan dari tujuan, **latihannya diganti** sesuai
+  alat (termasuk bench dan pull-up bar). Jumlah hari yang dipilih harus sama dengan sesi per minggu.
+- Animasi daftar alat: fade biasa, bukan geser dari atas. Tombol bawah onboarding pakai gradien.
+- Hari istirahat: kartu Rest day dari Figma, tapi tombol bawah tetap **Train anyway · <workout>**.
+- My Plan Home selalu menampilkan Your Training dan Your Records.
 
 ## Konteks
 
@@ -31,7 +65,7 @@ Ringkasan supaya sesi Claude berikutnya bisa langsung lanjut. Spesifikasi produk
 | `claude/determined-shannon-e2byic` | Pekerjaan sampai `54b5381` (My Plan Home pertama) | Di-push, base PR #1 |
 | `claude/minimal-design-system` | Dibuat dari `54b5381`, berisi semua pekerjaan sejak 23 Nov | **Branch aktif.** Di-push, PR #1 |
 
-Run penuh terakhir di `claude/minimal-design-system` (`518e003`): **98 unit + 13 UI test lulus.**
+Run penuh terakhir di `claude/minimal-design-system` (`650ac93`, 8 Des): **105 unit + 14 UI test lulus.**
 PR: https://github.com/Plainthingstudio/rivaliftapp/pull/1 (ke `claude/determined-shannon-e2byic`,
 bisa di-merge, belum di-review; repo tidak punya CI).
 
@@ -61,6 +95,7 @@ Commit di branch aktif (lama → baru):
 | `518e003` | Custom = routine milik user, dengan hari dan intro sekali jalan (RIV-68) |
 | `e6f8786` | Handoff: status 30 Nov |
 | `a58fc0c` | Home baru dari Figma node 1147:1959 (RIV-70) |
+| `dbc5af8` … `a7e7c1c` | Sesi 1–9 Des, lihat "Ringkasan sesi 1–9 Des" di atas |
 
 ## Latar belakang keputusan (sesi 23 Nov)
 
@@ -438,32 +473,39 @@ Figma "Home - Rest" (node `1485:26938`):
 
 ## Belum dikerjakan (urutan yang disarankan)
 
-1. **Merge PR #1** setelah Herdetya review (push dan PR sudah).
-   - Figma section 3 dan 10 serta artifact "Custom Flow" masih memakai Custom sebelum routines;
-     mockup routines ada di artifact "Custom Routines".
+1. **Run penuh test lalu merge PR #1** setelah Herdetya review (push dan PR sudah; repo tanpa CI).
+2. **Figma "App flows"** (`1277:2`, 1 Des) sudah tertinggal: Custom, Your Plan, onboarding baru dan Home
+   rest day belum ada di sana. Capture terbaru bisa dibuat dengan `ScreenCaptureTests` (iPhone 17).
+3. Alat latihan, sisa:
+   - Tanpa alat sama sekali beberapa latihan tarik, biceps dan calf tidak punya pengganti
+     (Lat Pulldown, Hammer Curl, Standing Calf Raise tetap muncul). Perlu latihan bodyweight/band baru
+     di `exercises.json` (+ foto).
+   - "Add to My Routines" dari routine plan menyalin latihan asli, bukan versi yang sudah disesuaikan.
+   - Baris Equipment di layar Your Plan (data alat sekarang ada di `UserSettings.equipmentRaw`).
+   - Settings › Weekly Target bisa berbeda dari jumlah hari plan; belum diselaraskan seperti di onboarding.
+4. Desain yang sengaja belum dibuat: lonceng notifikasi di header Home/Custom (pill streak tetap),
+   "Save Routine" di daftar ready-made, chevron di baris Plan Ready, layar Exercise detail dari Figma
+   Custom, ikon alat buatan sendiri (sekarang IconOven/Hugeicons MIT).
+5. Sisa lama:
    - Pengingat latihan (`ReminderPlanner`) masih membaca hari My Plan, belum hari routine.
-2. Dari artifact yang sengaja dilewati: fase plan (Foundations/Build/Easy/Push, isi latihan belum
-   berbeda per fase), baris Equipment dan "Rebuild plan" di layar Plan (belum ada data peralatan).
-3. Sisa lama:
-   - **2 foto latihan** perlu di-generate ulang: `bayesian_cable_curl` (membelakangi mesin kabel,
-     satu tangan) dan `wrist_curl` (telapak ke atas). Pakai `scripts/exercise_photos/cutout.py`,
-     detail di `docs/EXERCISE_PHOTOS.md`.
-   - **TestFlight (sisa M3):** ikon app belum ada (`AppIcon.appiconset` kosong, Herdetya pilih
-     "later"); app record di App Store Connect (bundle `app.rivalift.ios`);
-     `ITSAppUsesNonExemptEncryption = NO`; deploy skema CloudKit `iCloud.app.rivalift.ios` ke
-     Production. Akun developer berbayar, team `RXV32BBK97`.
-   - Label salah ketik di Figma "All Exercises" (hanya Figma).
+   - Fase plan (Foundations/Build/Easy/Push) dan "Rebuild plan" di layar Plan.
+   - **2 foto latihan** perlu di-generate ulang: `bayesian_cable_curl` dan `wrist_curl`
+     (`scripts/exercise_photos/cutout.py`, `docs/EXERCISE_PHOTOS.md`).
+   - **TestFlight (sisa M3):** ikon app belum ada (`AppIcon.appiconset` kosong); app record di App Store
+     Connect (bundle `app.rivalift.ios`); `ITSAppUsesNonExemptEncryption = NO`; deploy skema CloudKit
+     `iCloud.app.rivalift.ios` ke Production. Akun developer berbayar, team `RXV32BBK97`.
    - Kartu share setelah latihan; setelah M5: badge, rekap bulanan, peta otot, widget.
-4. M4: proyek Supabase "rivalift" (organisasi "animos app"), login Apple + Google, sinkronisasi;
-   lalu M5.
+6. M4: proyek Supabase "rivalift" (organisasi "animos app"), login Apple + Google, sinkronisasi; lalu M5.
 
 ## Perangkat
 
-- **Simulator:** iPhone 18 Pro `D8A495E6-E88B-41A3-A8DC-C511E5F99E7B`.
+- **Simulator untuk test:** iPhone 17 `6AA418E7-B03F-47AB-99D4-D20D7EAF6272` (boot dengan
+  `xcrun simctl boot` kalau mati). **Simulator milik Herdetya di panel:** iPhone 18 Pro
+  `D8A495E6-E88B-41A3-A8DC-C511E5F99E7B`, jangan dipakai untuk test.
 - **iPhone 17 Herdetya** `00008150-001534C03A01401C`: build 30 Nov `dbc5af8` (Home baru dari Figma, progressive blur).
-- **iPhone 15 Bahrur** `00008120-0011385C2663601E`: build 24 Nov `684d5fc` (sebelum editor baru
-  dan routines), Developer Mode aktif. Yang tersambung kabel ke laptop. Pasang ulang hanya kalau
-  diminta.
+- **iPhone 15 Bahrur** `00008120-0011385C2663601E`: build 4 Des `6f14008` (sebelum Custom/onboarding
+  baru), Developer Mode aktif. Yang tersambung kabel ke laptop. Pasang ulang hanya kalau diminta
+  (9 Des Herdetya bilang "nanti saja").
 - Pasang ke HP:
   ```sh
   xcodebuild -project Rivalift.xcodeproj -scheme Rivalift -destination 'id=<UDID>' \
@@ -477,13 +519,19 @@ Figma "Home - Rest" (node `1485:26938`):
 
 ## Catatan teknis
 
-- **Screenshot untuk cek visual:** buat UI test sementara `RivaliftUITests/TempShots.swift` yang
-  onboarding lalu menyimpan `app.screenshot().pngRepresentation` ke folder scratchpad, jalankan
-  dengan `-only-testing:RivaliftUITests/TempShots`, lalu hapus file-nya dan `xcodegen generate`.
-  Tap manual di simulator sering tertunda.
-- Satu run penuh `xcodebuild test` sekitar 6–7 menit (10 UI test). Jalankan di background dengan
-  `grep --line-buffered` supaya hasil per test terlihat; jangan build lagi selama tes berjalan.
-  Pernah ada run yang menggantung >10 menit: hentikan dan ulangi.
+- **Screenshot untuk cek visual:** `ScreenCaptureTests` (test1Onboarding, test2MyPlan, test2bRestDay,
+  test3…test7). Contoh satu alur:
+  `TEST_RUNNER_CAPTURE_DIR=<folder> xcodebuild -project Rivalift.xcodeproj -scheme Rivalift
+  -destination 'id=6AA418E7-B03F-47AB-99D4-D20D7EAF6272' -parallel-testing-enabled NO
+  -derivedDataPath build/sim test -only-testing:RivaliftUITests/ScreenCaptureTests/test1Onboarding`.
+  Capture onboarding memilih rumah + dumbbell; `test2bRestDay` membuat hari ini hari istirahat.
+- Cek compile tanpa mengganggu test yang sedang jalan: build ke folder lain
+  (`-destination 'generic/platform=iOS Simulator' -derivedDataPath build/onb`).
+- Satu run penuh (unit + 14 UI) 10–15 menit, dengan capture semua alur bisa >30 menit. Jalankan di
+  background; jangan build ke `build/sim` selama tes berjalan.
+- Elemen dengan `Image.scaledToFill` di dalam tombol: bingkai aksesibilitas ikut ukuran gambar sebelum
+  dipotong, sehingga XCUITest mengetuk tempat lain. Crop gambar ke ukuran tampilnya (contoh foto goal)
+  atau batasi frame-nya.
 - Onboarding di UI test kadang gagal menemukan `nameField` kalau diketuk terlalu cepat; `sleep(2)`
   setelah `onboardingGetStarted` di test sementara membantu.
 - UI test yang memanggil helper (`labelled`, `exerciseCard`) wajib `@MainActor`.
@@ -492,9 +540,18 @@ Figma "Home - Rest" (node `1485:26938`):
   tombol di bawah. Identifier baru: `planCard`, `swapExercise`, `confirmSwap`, `editPlanButton`,
   `changePlanButton`, `startPlanWorkout`, `homeModeMenu`, `plan-<id>`, `startThisPlan`,
   `profileHistory`, `startPickExercises`, `createWorkoutButton`, `repeatLastWorkout`,
-  `saveTemplateCopy`, `editTemplateButton`. Item `Menu` dicari lewat label-nya, mis.
+  `saveTemplateCopy`, `editTemplateButton`. Sesi 1–9 Des: onboarding `onboardingGetStarted`,
+  `introContinue`, `nameField`, `goal-<goal>`, `level-<level>`, `equipment-gym|home|none|dumbbell|bench|
+  barbell|kettlebell|band|pull_up_bar`, `unit-kg`, `target-<n>`, `stepContinue` (semua Continue
+  pertanyaan), `stepSecondary`, `onboardingFinish` (Start Your Program); Custom `buildRoutine`,
+  `browseReadyMade`, `routineName`, `addRoutineExercises`, `saveRoutine`, `newRoutineMenu`; Home
+  `nextWorkoutTile`, `viewAllRecords`; Settings `equipmentSetting`. Item `Menu` dicari lewat label-nya, mis.
   `app.buttons["From a ready-made workout"]`.
 - Simulator: setelah `simctl launch` layar bisa hitam beberapa detik; tunggu sebelum mengetuk.
+- Referensi desain: Mobbin (Hevy: filter Equipment di Explore dipakai untuk langkah alat). Ikon alat
+  dari Iconify (IconOven, Hugeicons, MIT); SVG `currentColor` diganti `#000000` dan di-set template.
+- Aset dari Figma: unduh lewat URL `get_design_context` (berlaku 7 hari), foto dikonversi ke JPEG,
+  ikon SVG ke imageset vektor (`Assets.xcassets/Custom`, `Onboarding`, `Home`).
 - CloudKit: semua atribut model wajib punya default atau optional; jangan pakai `.unique`.
 - Figma: [Rivalift — iOS Screens](https://www.figma.com/design/UbndheXZjjzAloGIBkWKPp), node
   minimalis `695:29871`. `get_design_context` per node anak lebih hemat daripada seluruh layar.
@@ -537,6 +594,10 @@ Sesi 24–25 Nov: **RIV-63, RIV-64** (jadwal dan detail plan), **RIV-65** (Figma
 Done, dengan entri Updates per langkah.
 
 Sesi 26–30 Nov: **RIV-68** (Custom = routines, `518e003`), **RIV-69** (brief logo untuk graphic designer), **RIV-70** (Home baru dari Figma, `a58fc0c`).
+
+Sesi 1–9 Des: **RIV-71 … RIV-84**, semua Done dengan commit dan entri Updates (lihat tabel
+"Ringkasan sesi 1–9 Des"). Helper skrip Notion ada di scratchpad (tidak di repo): fungsi `log(...)`
+membuat issue Done + entri Updates sekaligus.
 
 **Akses:** konektor Notion di Claude masuk ke workspace pribadi, bukan Plainthing Studio. Pakai
 REST API dengan token integration "Rivalift Claude" (workspace Plainthing Studio, akses ke hub
