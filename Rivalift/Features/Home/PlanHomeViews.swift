@@ -437,15 +437,9 @@ struct PlanStartButton: View {
                 .buttonStyle(.primary)
                 .accessibilityIdentifier("startPlanWorkout")
             } else if let workout = plan.workout(plan.week.nextWorkoutID) {
-                // Rest or done day: still one tap away, with a check first (alert below).
-                Button { confirming = workout } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus").font(.callout.weight(.semibold)).accessibilityHidden(true)
-                        Text("Start a Workout")
-                    }
-                }
-                .buttonStyle(.primary)
-                .accessibilityIdentifier("startPlanWorkout")
+                Button("Train anyway · \(workout.name)") { confirming = workout }
+                    .buttonStyle(.secondary)
+                    .accessibilityIdentifier("startPlanWorkout")
             }
         }
         .alert(

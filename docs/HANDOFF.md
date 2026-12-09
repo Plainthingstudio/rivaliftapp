@@ -425,7 +425,8 @@ Figma "Home - Rest" (node `1485:26938`):
 - Hari istirahat: kartu **Recovery Time / Rest day** (`PlanToday.restCard`) dengan tile *Active recovery*
   (Light walking, 15–20 min) dan tile workout berikutnya ("Tomorrow's workout", "Thursday's workout" atau
   "Next workout") yang membuka detailnya. "Something different today" tidak tampil di hari istirahat.
-- Tombol bawah di hari istirahat/selesai: **+ Start a Workout** (primary), tetap dengan konfirmasi.
+- Tombol bawah di hari istirahat/selesai tetap **Train anyway · <workout>** (secondary, dengan konfirmasi);
+  "Start a Workout" dari Figma sempat dicoba lalu dikembalikan atas permintaan Herdetya.
 - **Your Training** dan **Your Records** selalu tampil di My Plan (empty state saat belum ada data; grafik
   kosong berskala 0–1k). Your Records: "Personal Achievements", rentang minggu, **View All** ke
   `RecordsListView` (semua rekor per bulan), dan sekarang ikut rekor *Most reps* (`HomeRecordRow`).
